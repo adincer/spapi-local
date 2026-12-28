@@ -81,13 +81,18 @@ orders = client.search_orders(createdAfter="2020-01-01T00:00:00Z").payload["orde
 | --- | --- |
 | Orders v2026-01-01 | search with filters and paging, get, cancel |
 | Orders v0 | `confirmShipment`, including split shipments |
-| Reports 2021-06-30 | create, get, list, cancel, download |
-| Feeds 2021-06-30 | upload, create, get, list, cancel, download the result |
+| Reports 2021-06-30 | create, get, list, cancel, download, schedules |
+| Feeds 2021-06-30 | upload, create, get, list, cancel, download the result. `JSON_LISTINGS_FEED` changes your listings |
 | Listings Items 2021-08-01 | put, patch, delete, get, search, validation preview |
 | FBA Inventory v1 | summaries, plus the three sandbox operations that add stock |
 | Finances 2024-06-19 and v0 | transactions, balances, summaries, event groups |
 | Transfers 2024-06-01 | payouts, expected payouts, on-demand payouts, payment methods |
 | Sales v1 | order metrics by hour, day, week, month or year in any time zone |
+| Notifications v1 | destinations, subscriptions with event filters, test notifications |
+| Messaging v1 | messages an order allows, sending each type, buyer locale |
+| Messaging 2026-04-20 | automation configurations |
+| Solicitations v1 | review requests, once per order and only in the allowed days |
+| Uploads 2020-11-01 | upload destinations for message attachments |
 | Tokens 2021-03-01 | restricted data tokens |
 
 **Everything else** checks your request against the model and answers with Amazon's example, or with a body built from the schema when there is no valid example. These answers don't change. The `x-spapi-local-source` response header tells you which kind you got: `stateful`, `sandbox-match`, `model-example` or `generated`.
@@ -97,6 +102,12 @@ orders = client.search_orders(createdAfter="2020-01-01T00:00:00Z").payload["orde
 ```sh
 curl localhost:4000/_local/finance -d '{"referralRate":0.08,"fbaFeePerUnit":4.1,"deferralDays":7,"settlementDays":14}'
 curl localhost:4000/_local/transactions -d '{"type":"ServiceFee","amount":-25}'
+```
+
+**Notifications** go to a local list instead of SQS or EventBridge. Subscribe as you would with Amazon, then read what was sent from `GET /_local/notifications`, or from `mock.notifications` in JavaScript. The mock sends `ORDER_CHANGE`, `TRANSACTION_UPDATE`, `LISTINGS_ITEM_STATUS_CHANGE`, `LISTINGS_ITEM_MFN_QUANTITY_CHANGE`, `REPORT_PROCESSING_FINISHED` and `FEED_PROCESSING_FINISHED` by itself. You can send any other type by hand:
+
+```sh
+curl localhost:4000/_local/notifications -d '{"type":"PRICING_HEALTH"}'
 ```
 
 **Rate limits** use the rate and burst in each operation's documentation. `searchOrders` allows 20 calls, then one about every three minutes, so expect real 429s. Turn them off with `--rate-limits off`, or refill 100 times faster with `--rate-limits 100`. Some models state no limit, and those operations are never throttled.
@@ -126,8 +137,11 @@ curl localhost:4000/_local/clock -d '{"advance":"61m"}'
 | `PUT /_local/orders/{orderId}/status` | Move an order to another status |
 | `POST /_local/finance` | Set fee rates and payout timing |
 | `POST /_local/transactions` | Add a refund, charge or adjustment: `amount`, and optionally `type`, `orderId`, `marketplaceId`, `description`, `postedDate` |
+| `GET`, `DELETE /_local/notifications` | Read or clear the last 1,000 notifications sent to your destinations |
+| `POST /_local/notifications` | Send a notification of any `type` to its subscribers. Uses Amazon's example unless you give a `payload` |
+| `GET /_local/messages` | Buyer messages and review requests that were sent |
 | `POST /_local/report-templates` | Set the `content`, `gzip` and `outcome` (`DONE`, `FATAL`, `CANCELLED`, `STUCK`) for a `reportType` |
-| `POST /_local/feed-templates` | The same for a `feedType` |
+| `POST /_local/feed-templates` | The same for a `feedType`. A feed whose template has `content` isn't applied |
 | `POST /_local/faults` | Add a fault: `throttle`, `expired-token`, `server-error`, `unavailable`, `latency` or `disconnect`. Optional: `operation`, `times`, `after`, `delay`. An operation name such as `getOrder` covers every API that has one; `orders_2026-01-01.getOrder` picks one |
 | `GET`, `DELETE /_local/faults` | List or clear faults |
 | `POST /_local/clock` | Move time forward |
@@ -161,7 +175,9 @@ The models describe requests and responses, not behaviour. These parts are our i
 - Changes show up immediately. A cancelled order is `CANCELLED` at once, and new orders appear in searches without Amazon's two-minute delay.
 - Money is simplified. There is one account type, no tax, no account-level reserve and no 48-hour delay before events appear. Payout dates count from a fixed calendar, not from when an account opened.
 - Listings are never checked against product type rules, so they never have issues.
-- Feeds are accepted but not applied. A `JSON_LISTINGS_FEED` doesn't change listings.
+- Only `JSON_LISTINGS_FEED` is applied. Other feed types are accepted and change nothing.
+- Amazon doesn't publish which buyer messages an order allows, so those rules are our guess. Delivery is assumed on the last promised day.
+- Notification filters by marketplace and order change type work. Filter expressions and aggregation are stored but ignored.
 - Reports contain a placeholder until you set a template.
 - Roles and restricted data tokens aren't enforced.
 - The deprecated Orders v0 read calls return Amazon's examples, not your orders. Amazon [removes them on 27 March 2027](https://developer-docs.amazon/sp-api/docs/sp-api-deprecations).

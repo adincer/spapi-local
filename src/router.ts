@@ -25,7 +25,8 @@ export class Router {
               .map((part) => {
                 if (!part.startsWith('{')) return escape(part);
                 names.push(part.slice(1, -1));
-                return '([^/]+)';
+                // Uploads names a resource by its whole path, slashes included.
+                return part === '{resource}' ? '(.+?)' : '([^/]+)';
               })
               .join(''),
           )

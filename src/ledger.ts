@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Context } from './context.ts';
 import { invalidInput } from './errors.ts';
-import { marketplace, toMinor } from './marketplaces.ts';
+import { formatMinor, marketplace, toMinor } from './marketplaces.ts';
+import { notify, SELLER_ID } from './notifications.ts';
 import type { Json } from './spec.ts';
 import { requireDate } from './validate.ts';
 
@@ -152,6 +153,17 @@ export function addTransaction(input: NewTransaction, base: Base): Transaction {
 function save(base: Base, transaction: Omit<Transaction, 'id'>): Transaction {
   const saved = { id: `local-${base.store.digits(20)}`, ...transaction };
   base.store.put(KIND, saved.id, saved);
+  const { marketplaceId, currency } = saved;
+  const payload = {
+    TransactionUpdateNotification: {
+      SellingPartnerMetadata: { SellingPartnerId: SELLER_ID, MarketplaceId: marketplaceId, AccountType: 'PAYABLE' },
+      RelatedIdentifiers: saved.orderId ? [{ RelatedIdentifierName: 'OrderId', RelatedIdentifierValue: saved.orderId }] : [],
+      TransactionType: saved.type,
+      PostedDate: base.clock.iso(saved.posted),
+      TotalAmount: { CurrencyAmount: Number(formatMinor(saved.total, currency)), CurrencyCode: currency },
+    },
+  };
+  notify('TRANSACTION_UPDATE', payload, base, { marketplaceId });
   return saved;
 }
 

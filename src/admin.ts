@@ -40,6 +40,18 @@ export async function handleAdmin(
       }
       case 'POST /_local/finance':
         return send(200, mock.setFinance(object(body)));
+      case 'GET /_local/messages':
+        return send(200, { messages: mock.messages });
+      case 'GET /_local/notifications':
+        return send(200, { notifications: mock.notifications });
+      case 'POST /_local/notifications': {
+        const { type, payload } = object(body);
+        if (typeof type !== 'string' || !type) throw invalidInput('type is required.');
+        return send(200, { delivered: mock.notify(type, payload === undefined ? undefined : object(payload)) });
+      }
+      case 'DELETE /_local/notifications':
+        mock.clearNotifications();
+        return send(204);
       case 'POST /_local/report-templates':
         mock.setReport(parseTemplate(body, 'reportType'));
         return send(204);
