@@ -54,19 +54,76 @@ test('report lists follow the nextToken rule', async (t) => {
   assert.equal(second.nextToken, undefined);
 });
 
-test('a feed needs its document uploaded first', async (t) => {
+test('a listings feed changes listings and reports what it refused', async (t) => {
   const { mock, call } = await start(t, { now: NOW });
   const { feedDocumentId, url } = (await call('POST', `${FEEDS}/documents`, { contentType: 'application/json; charset=UTF-8' })).body;
   const feed = { feedType: 'JSON_LISTINGS_FEED', marketplaceIds: [US], inputFeedDocumentId: feedDocumentId };
   assert.equal((await call('POST', `${FEEDS}/feeds`, feed)).status, 400);
-  const content = JSON.stringify({ header: { sellerId: 'A1' }, messages: [{ messageId: 1 }, { messageId: 2 }] });
+  const offer = [{ marketplace_id: US, currency: 'USD', our_price: [{ schedule: [{ value_with_tax: 9.99 }] }] }];
+  const quantity = [{ fulfillment_channel_code: 'DEFAULT', quantity: 3 }];
+  const content = JSON.stringify({
+    header: { sellerId: 'A1', version: '2.0', report: { includedData: ['summaries', 'fulfillmentAvailability'], apiVersion: '2021-08-01' } },
+    messages: [
+      { messageId: 1, sku: 'MUG', operationType: 'UPDATE', productType: 'MUG', attributes: { purchasable_offer: offer } },
+      { messageId: 2, sku: 'MUG', operationType: 'PARTIAL_UPDATE', productType: 'MUG', attributes: { fulfillment_availability: quantity } },
+      { messageId: 3, sku: 'GONE', operationType: 'DELETE' },
+      { messageId: 4, sku: 'MUG', operationType: 'PATCH', productType: 'MUG', patches: [{ op: 'replace', path: '/price' }] },
+      { messageId: 4, sku: 'MUG', operationType: 'DELETE' },
+    ],
+  });
   assert.equal((await fetch(url, { method: 'PUT', body: content })).status, 200);
   const { feedId } = (await call('POST', `${FEEDS}/feeds`, feed)).body;
+  const listing = `/listings/2021-08-01/items/A1/MUG?marketplaceIds=${US}&includedData=offers,fulfillmentAvailability`;
+  assert.equal((await call('GET', listing)).status, 404);
   mock.clock.advance(3_000);
+  const { offers, fulfillmentAvailability } = (await call('GET', listing)).body;
+  assert.deepEqual([offers[0].price.amount, fulfillmentAvailability[0].quantity], ['9.99', 3]);
+
   const { resultFeedDocumentId } = (await call('GET', `${FEEDS}/feeds/${feedId}`)).body;
   const link = (await call('GET', `${FEEDS}/documents/${resultFeedDocumentId}`)).body.url;
-  assert.equal(((await (await fetch(link)).json()) as any).summary.messagesAccepted, 2);
+  const result: any = await (await fetch(link)).json();
+  assert.equal(result.header.feedId, feedId);
+  assert.deepEqual([result.summary.messagesAccepted, result.summary.messagesInvalid], [2, 3]);
+  assert.deepEqual(result.issues.map((issue: any) => issue.messageId), [3, 4, 4]);
+  assert.equal(result.items[0].fulfillmentAvailability[0].quantity, 3);
   assert.equal((await call('GET', `${FEEDS}/feeds?feedTypes=JSON_LISTINGS_FEED&processingStatuses=DONE`)).body.feeds.length, 1);
+
+  await fetch(url, { method: 'PUT', body: 'not json' });
+  const broken = (await call('POST', `${FEEDS}/feeds`, feed)).body.feedId;
+  mock.clock.advance(3_000);
+  assert.equal((await call('GET', `${FEEDS}/feeds/${broken}`)).body.processingStatus, 'FATAL');
+});
+
+test('a schedule creates reports as time passes, until it is cancelled', async (t) => {
+  const { mock, call } = await start(t, { now: NOW });
+  const list = async () => (await call('GET', `${REPORTS}/reports?reportTypes=${create.reportType}&pageSize=100`)).body.reports;
+  const make = async (period: string) => (await call('POST', `${REPORTS}/schedules`, { ...create, period })).body.reportScheduleId;
+  const replaced = await make('PT1H');
+  const reportScheduleId = await make('P1D');
+  assert.equal((await call('GET', `${REPORTS}/schedules/${replaced}`)).status, 404);
+  mock.clock.advance(3 * 86_400_000 + 1_000);
+  const reports = await list();
+  assert.deepEqual(reports.map((report: any) => report.createdTime.slice(0, 10)), ['2026-03-04', '2026-03-03', '2026-03-02']);
+  assert.deepEqual(reports.map((report: any) => report.processingStatus), ['IN_QUEUE', 'DONE', 'DONE']);
+  assert.equal(reports[0].reportScheduleId, reportScheduleId);
+  assert.equal(reports[0].dataStartTime, '2026-03-03T00:00:00.000Z');
+  const [schedule] = (await call('GET', `${REPORTS}/schedules?reportTypes=${create.reportType}`)).body.reportSchedules;
+  assert.equal(schedule.nextReportCreationTime, '2026-03-05T00:00:00.000Z');
+  assert.equal((await call('DELETE', `${REPORTS}/schedules/${reportScheduleId}`)).status, 200);
+  mock.clock.advance(10 * 86_400_000);
+  assert.equal((await list()).length, 3);
+});
+
+test('monthly schedules keep to the end of short months, and long jumps stay quick', async (t) => {
+  const { mock, call } = await start(t, { now: '2026-01-15T00:00:00Z', rateLimits: false });
+  const nextReportCreationTime = '2026-01-31T00:00:00Z';
+  const monthly = (await call('POST', `${REPORTS}/schedules`, { ...create, period: 'P1M', nextReportCreationTime })).body.reportScheduleId;
+  await call('POST', `${REPORTS}/schedules`, { ...create, reportType: 'OFTEN', period: 'PT5M' });
+  mock.clock.advance(20 * 86_400_000);
+  assert.equal((await call('GET', `${REPORTS}/schedules/${monthly}`)).body.nextReportCreationTime, '2026-02-28T00:00:00.000Z');
+  mock.clock.advance(300 * 86_400_000);
+  const reports = (await call('GET', `${REPORTS}/reports?reportTypes=OFTEN`)).body.reports;
+  assert.ok(Date.parse(reports[0].createdTime) > mock.clock.now() - 300_001);
 });
 
 test('a listing can be created, previewed, patched, found and deleted', async (t) => {

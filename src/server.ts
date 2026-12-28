@@ -11,8 +11,10 @@ import { Examples } from './examples.ts';
 import { Faults, type Fault } from './faults.ts';
 import { handlers } from './handlers/index.ts';
 import { placeOrder, setOrderStatus, type NewOrder } from './handlers/orders.ts';
-import type { JobTemplate } from './handlers/jobs.ts';
+import { catchUp, type JobTemplate } from './handlers/jobs.ts';
+import type { SentMessage } from './handlers/messaging.ts';
 import { addTransaction, setFinanceSettings, type FinanceSettings, type NewTransaction } from './ledger.ts';
+import { clearDeliveries, deliveriesOf, notify, type Delivery } from './notifications.ts';
 import { RateLimiter } from './ratelimit.ts';
 import { Router } from './router.ts';
 import { seedOrders } from './seed.ts';
@@ -166,6 +168,35 @@ export class SpapiLocal {
     return addTransaction(transaction, { store: this.store, clock: this.clock });
   }
 
+  /** Notifications sent to your destinations, oldest first. */
+  get notifications(): Delivery[] {
+    this.catchUp();
+    return deliveriesOf({ store: this.store });
+  }
+
+  clearNotifications(): void {
+    clearDeliveries({ store: this.store });
+  }
+
+  /** Sends any notification to its subscribers. Without a payload it sends Amazon's example. Returns how many there were. */
+  notify(type: string, payload?: Record<string, unknown>): number {
+    return notify(type, payload, { store: this.store, clock: this.clock });
+  }
+
+  /** Buyer messages and review requests that were sent, oldest first. */
+  get messages(): SentMessage[] {
+    return this.store.list('message');
+  }
+
+  /** Time only counts when someone looks, so this runs before every request. */
+  private catchUp(): void {
+    catchUp({ store: this.store, clock: this.clock }, this.processingMs);
+  }
+
+  private get processingMs(): number {
+    return this.options.processingMs ?? 3000;
+  }
+
   addFault(fault: Omit<Fault, 'operation'> & { operation?: string }): void {
     this.faults.add({ operation: '*', ...fault });
   }
@@ -237,6 +268,7 @@ export class SpapiLocal {
         headers: request.headers,
         body: await readJson(request),
       });
+      this.catchUp();
       const handler = handlers[operation.key];
       let source = 'stateful';
       let status: number;
@@ -248,7 +280,7 @@ export class SpapiLocal {
           auth: this.auth,
           origin: this.originFor(request),
           caller,
-          processingMs: this.options.processingMs ?? 3000,
+          processingMs: this.processingMs,
         };
         const sent = [...new Set(url.searchParams.keys())];
         ({ status, body } = handler({ ...input, headers: request.headers, sent }, context));
@@ -282,13 +314,13 @@ export class SpapiLocal {
     if (this.clock.now() >= Number(url.searchParams.get('expires') ?? 0)) {
       return send(response, 403, { errors: denied('This link has expired. Request the document again.').errors });
     }
-    if (request.method === 'PUT') {
+    if (request.method === 'PUT' || request.method === 'POST') {
       const content = await readBody(request, DOCUMENT_BODY_LIMIT);
       this.store.put('document', id, { ...document, content: content.toString('base64') });
       response.writeHead(200).end();
       return;
     }
-    if (request.method !== 'GET') return send(response, 405, { errors: invalidInput('Use GET or PUT.').errors });
+    if (request.method !== 'GET') return send(response, 405, { errors: invalidInput('Use GET, PUT or POST.').errors });
     response.writeHead(200, { 'content-type': document.contentType });
     response.end(Buffer.from(document.content ?? '', 'base64'));
   }

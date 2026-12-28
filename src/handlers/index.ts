@@ -4,6 +4,8 @@ import { financeHandlers } from './finances.ts';
 import { inventoryHandlers } from './inventory.ts';
 import { jobHandlers } from './jobs.ts';
 import { listingHandlers } from './listings.ts';
+import { messagingHandlers } from './messaging.ts';
+import { notificationHandlers } from './notifications.ts';
 import { orderHandlers } from './orders.ts';
 import { salesHandlers } from './sales.ts';
 
@@ -25,5 +27,7 @@ export const handlers: Handlers = {
   ...inventoryHandlers,
   ...financeHandlers,
   ...salesHandlers,
+  ...messagingHandlers,
+  ...notificationHandlers,
   ...tokenHandlers,
 };

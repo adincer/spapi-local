@@ -1,0 +1,1316 @@
+{
+  "ANY_OFFER_CHANGED": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "ANY_OFFER_CHANGED",
+    "PayloadVersion": "1.0",
+    "EventTime": "2020-07-13T19:42:04.284Z",
+    "NotificationMetadata": {
+      "ApplicationId": "app-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "SubscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "PublishTime": "2020-07-13T19:42:04.284Z",
+      "NotificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    },
+    "Payload": {
+      "AnyOfferChangedNotification": {
+        "SellerId": "A3TH9S8BH6GOGM",
+        "OfferChangeTrigger": {
+          "MarketplaceId": "ATVPDKIKX0DER",
+          "ASIN": "123",
+          "ItemCondition": "New",
+          "TimeOfOfferChange": "2020-07-13T19:42:04.284Z",
+          "OfferChangeType": "Internal"
+        },
+        "Summary": {
+          "NumberOfOffers": [
+            {
+              "Condition": "new",
+              "FulfillmentChannel": "Merchant",
+              "OfferCount": 10
+            },
+            {
+              "Condition": "used",
+              "FulfillmentChannel": "Amazon",
+              "OfferCount": 21
+            }
+          ],
+          "LowestPrices": [
+            {
+              "Condition": "new",
+              "FulfillmentChannel": "Merchant",
+              "LandedPrice": {
+                "Amount": 10,
+                "CurrencyCode": "USD"
+              },
+              "ListingPrice": {
+                "Amount": 10,
+                "CurrencyCode": "USD"
+              },
+              "Shipping": {
+                "Amount": 0,
+                "CurrencyCode": "USD"
+              }
+            },
+            {
+              "Condition": "used",
+              "FulfillmentChannel": "Amazon",
+              "LandedPrice": {
+                "Amount": 11,
+                "CurrencyCode": "USD"
+              },
+              "ListingPrice": {
+                "Amount": 20,
+                "CurrencyCode": "USD"
+              },
+              "Shipping": {
+                "Amount": 40,
+                "CurrencyCode": "USD"
+              },
+              "Points": {
+                "PointsNumber": 34343
+              }
+            }
+          ],
+          "BuyBoxPrices": [
+            {
+              "Condition": "new",
+              "LandedPrice": {
+                "Amount": 10,
+                "CurrencyCode": "USD"
+              },
+              "ListingPrice": {
+                "Amount": 10,
+                "CurrencyCode": "USD"
+              },
+              "Shipping": {
+                "Amount": 0,
+                "CurrencyCode": "USD"
+              }
+            },
+            {
+              "Condition": "used",
+              "LandedPrice": {
+                "Amount": 11,
+                "CurrencyCode": "USD"
+              },
+              "ListingPrice": {
+                "Amount": 20,
+                "CurrencyCode": "USD"
+              },
+              "Shipping": {
+                "Amount": 40,
+                "CurrencyCode": "USD"
+              },
+              "Points": {
+                "PointsNumber": 34343
+              }
+            }
+          ],
+          "ListPrice": {
+            "Amount": 55,
+            "CurrencyCode": "USD"
+          },
+          "MinimumAdvertisedPrice": {
+            "Amount": 66,
+            "CurrencyCode": "USD"
+          },
+          "SuggestedLowerPricePlusShipping": {
+            "Amount": 77,
+            "CurrencyCode": "USD"
+          },
+          "TotalBuyBoxEligibleOffers": 100,
+          "SalesRankings": [
+            {
+              "ProductCategoryId": "1243",
+              "Rank": 1
+            },
+            {
+              "ProductCategoryId": "1234",
+              "Rank": 2
+            }
+          ],
+          "NumberOfBuyBoxEligibleOffers": [
+            {
+              "Condition": "new",
+              "FulfillmentChannel": "Merchant",
+              "OfferCount": 23
+            },
+            {
+              "Condition": "used",
+              "FulfillmentChannel": "Amazon",
+              "OfferCount": 54
+            }
+          ],
+          "CompetitivePriceThreshold": {
+            "Amount": 22,
+            "CurrencyCode": "USD"
+          }
+        },
+        "Offers": [
+          {
+            "SellerId": "111",
+            "SubCondition": "New",
+            "SellerFeedbackRating": {
+              "FeedbackCount": 9,
+              "SellerPositiveFeedbackRating": 10
+            },
+            "ShippingTime": {
+              "MinimumHours": 10,
+              "MaximumHours": 30,
+              "AvailabilityType": "available",
+              "AvailableDate": "2020-07-13T19:42:04.284Z"
+            },
+            "ListingPrice": {
+              "Amount": 23,
+              "CurrencyCode": "USD"
+            },
+            "Points": {
+              "PointsNumber": 33333
+            },
+            "Shipping": {
+              "Amount": 110,
+              "CurrencyCode": "USD"
+            },
+            "ShipsFrom": {
+              "Country": "USA",
+              "State": "MI"
+            },
+            "IsFulfilledByAmazon": true,
+            "PrimeInformation": {
+              "IsOfferPrime": true,
+              "IsOfferNationalPrime": false
+            },
+            "IsExpeditedShippingAvailable": true,
+            "IsFeaturedMerchant": true,
+            "ShipsDomestically": true,
+            "ShipsInternationally": true
+          }
+        ]
+      }
+    }
+  },
+  "BRANDED_ITEM_CONTENT_CHANGE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "BRANDED_ITEM_CONTENT_CHANGE",
+    "PayloadVersion": "1.0",
+    "EventTime": "2019-03-20T18:59:30.194Z",
+    "Payload": {
+      "MarketplaceId": "ATVPDKIKX0DER",
+      "BrandName": "Great Brand",
+      "Asin": "B1234567",
+      "AttributesChanged": [
+        "bullet_point",
+        "item_name",
+        "product_description",
+        "main_product_image_locator",
+        "other_product_image_locator_1",
+        "other_product_image_locator_2",
+        "other_product_image_locator_3",
+        "other_product_image_locator_4",
+        "other_product_image_locator_5",
+        "other_product_image_locator_6",
+        "other_product_image_locator_7",
+        "other_product_image_locator_8",
+        "swatch_product_image_locator"
+      ]
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.f1234566-aaec-55a6-b123-bcb752069ec5",
+      "SubscriptionId": "93b098e1-c42-2f45-93a1-78910a6a8369",
+      "PublishTime": "2019-03-20T18:59:48.768Z",
+      "NotificationId": "8e009934-da2c-4f9c-9bc7-93f23b7e1f60"
+    }
+  },
+  "DATA_KIOSK_QUERY_PROCESSING_FINISHED": {
+    "notificationVersion": "2023-11-15",
+    "notificationType": "DATA_KIOSK_QUERY_PROCESSING_FINISHED",
+    "payloadVersion": "2023-11-15",
+    "eventTime": "2023-12-23T21:30:13.713Z",
+    "payload": {
+      "accountId": "amzn1.merchant.o.A21CXK3C4ERTY8",
+      "queryId": "54517018502",
+      "query": "query MyQuery{salesAndTrafficByDate(startDate:\"2023-05-01\" endDate:\"2023-06-01\" aggregateBy:DAY){marketplaceId startDate endDate sales{unitsOrdered}traffic{pageViews}}}",
+      "processingStatus": "DONE",
+      "dataDocumentId": "amzn1.tortuga.3.edbcd0d8-3434-8222-1234-52ad8ade1208.REP4567URI9BMZ",
+      "pagination": {
+        "nextToken": "AAMA-EFRSURBSGhKZlpVSWVwOW96aU1xa2p6amVJdGp1YlZxMndOelFXa2hydStrUjZvVmFRRWVINldMNnFUVz"
+      }
+    },
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.aacccfff-4455-4b7c-4422-664ecacdd336",
+      "subscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "publishTime": "2023-12-23T21:30:16.903Z",
+      "notificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    }
+  },
+  "DETAIL_PAGE_TRAFFIC_EVENT": {
+    "notificationVersion": "2020-09-04",
+    "notificationType": "DETAIL_PAGE_TRAFFIC_EVENT",
+    "payloadVersion": "2020-09-04",
+    "eventTime": "2023-02-07T16:05:32.378Z",
+    "payload": {
+      "detailPageTrafficEvents": [
+        {
+          "accountId": "amzn1.merchant.o.A21CXK3C4ERTY8",
+          "marketplaceId": "ATVPDKIKX0DER",
+          "startTime": "2023-02-07T15:00:00Z",
+          "endTime": "2023-02-07T16:00:00Z",
+          "asin": "B00032HE0O",
+          "glanceViews": 42
+        },
+        {
+          "accountId": "amzn1.merchant.o.A21CXK3C4ERTY8",
+          "marketplaceId": "ATVPDKIKX0DER",
+          "startTime": "2023-02-07T15:00:00Z",
+          "endTime": "2023-02-07T16:00:00Z",
+          "asin": "B00094A20U",
+          "glanceViews": 69
+        }
+      ]
+    },
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.aacccfff-4455-4b7c-4422-664ecacdd336",
+      "subscriptionId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "publishTime": "2023-02-07T16:45:32.378Z",
+      "notificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    }
+  },
+  "FBA_OUTBOUND_SHIPMENT_STATUS": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "FBA_OUTBOUND_SHIPMENT_STATUS",
+    "PayloadVersion": "1.0",
+    "EventTime": "2020-01-11T00:09:53.109Z",
+    "Payload": {
+      "FBAOutboundShipmentStatusNotification": {
+        "SellerId": "merchantId",
+        "AmazonOrderId": "113-2646096-4474645",
+        "AmazonShipmentId": "DrLqQwqvb",
+        "ShipmentStatus": "Created"
+      }
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "appId",
+      "SubscriptionId": "subId",
+      "PublishTime": "2020-01-11T00:02:50.501Z",
+      "NotificationId": "requestId"
+    }
+  },
+  "FEED_PROCESSING_FINISHED": {
+    "notificationVersion": "2020-09-04",
+    "notificationType": "FEED_PROCESSING_FINISHED",
+    "payloadVersion": "2020-09-04",
+    "eventTime": "2020-07-13T19:42:04.284Z",
+    "payload": {
+      "feedProcessingFinishedNotification": {
+        "sellerId": "A3TH9S8BH6GOGM",
+        "accountId": "amzn1.merchant.o.A3TH9S8BH6GOGM",
+        "feedId": "53347018456",
+        "feedType": "POST_PRODUCT_DATA",
+        "processingStatus": "DONE",
+        "resultFeedDocumentId": "amzn1.tortuga.3.edbcd0d8-3434-8222-1234-52ad8ade1208.URUTI57URI9BMZ"
+      }
+    },
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.aacccfff-44aa-4b7c-b42b-ed4ec98dd746",
+      "subscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "publishTime": "2020-07-13T19:42:04.284Z",
+      "notificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    }
+  },
+  "FEE_PROMOTION": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "FEE_PROMOTION",
+    "PayloadVersion": "1.0",
+    "EventTime": "2020-07-13T19:42:04.284Z",
+    "NotificationMetadata": {
+      "ApplicationId": "app-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "SubscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "PublishTime": "2020-07-13T19:42:04.284Z",
+      "NotificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    },
+    "Payload": {
+      "FeePromotionNotification": {
+        "MerchantId": "AJH434853485",
+        "MarketplaceId": "ATIV93840DER",
+        "FeePromotionType": "TYPE",
+        "FeePromotionTypeDescription": "Fee promotion type description",
+        "PromotionActiveTimeRange": {
+          "EffectiveFromDate": "2020-07-13T19:42:04.284Z",
+          "EffectiveThroughDate": "2020-07-13T19:42:04.284Z"
+        },
+        "Identifiers": [
+          {
+            "IdentifierType": "identifierType",
+            "IdentifierValues": [
+              {
+                "IdentifierValueId": "identifierValueId1",
+                "IdentifierValueFriendlyName": "identifierValueFriendlyName1"
+              },
+              {
+                "IdentifierValueId": "identifierValueId2",
+                "IdentifierValueFriendlyName": "identifierValueFriendlyName2"
+              }
+            ]
+          },
+          {
+            "IdentifierType": "identifierType",
+            "IdentifierValues": [
+              {
+                "IdentifierValueId": "identifierValueId1",
+                "IdentifierValueFriendlyName": "identifierValueFriendlyName1"
+              },
+              {
+                "IdentifierValueId": "identifierValueId2",
+                "IdentifierValueFriendlyName": "identifierValueFriendlyName2"
+              }
+            ]
+          }
+        ],
+        "PromotionInformation": [
+          {
+            "FeeType": "FeeType",
+            "FeeDiscountType": "FeeDiscountType",
+            "FeeDiscountValue": 10.3,
+            "PriceThreshold": {
+              "Amount": 60,
+              "CurrencyCode": "USD"
+            },
+            "FeeDiscountMonetaryAmount": {
+              "Amount": 70,
+              "CurrencyCode": "USD"
+            },
+            "FeesEstimate": {
+              "TimeOfFeesEstimated": "2020-07-13T19:42:04.284Z",
+              "TotalFeesEstimate": {
+                "Amount": 90,
+                "CurrencyCode": "USD"
+              },
+              "FeeDetails": [
+                {
+                  "FeeType": "feeType",
+                  "FeeAmount": {
+                    "Amount": 10,
+                    "CurrencyCode": "USD"
+                  },
+                  "TaxAmount": {
+                    "Amount": 20,
+                    "CurrencyCode": "USD"
+                  },
+                  "FeePromotion": {
+                    "Amount": 30,
+                    "CurrencyCode": "USD"
+                  },
+                  "FinalFee": {
+                    "Amount": 40,
+                    "CurrencyCode": "USD"
+                  },
+                  "IncludedFees": [
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    },
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "FeeType": "feeType",
+                  "FeeAmount": {
+                    "Amount": 10,
+                    "CurrencyCode": "USD"
+                  },
+                  "TaxAmount": {
+                    "Amount": 20,
+                    "CurrencyCode": "USD"
+                  },
+                  "FeePromotion": {
+                    "Amount": 30,
+                    "CurrencyCode": "USD"
+                  },
+                  "FinalFee": {
+                    "Amount": 40,
+                    "CurrencyCode": "USD"
+                  },
+                  "IncludedFees": [
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    },
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "FeeType": "FeeType",
+            "FeeDiscountType": "FeeDiscountType",
+            "FeeDiscountValue": 10.3,
+            "PriceThreshold": {
+              "Amount": 60,
+              "CurrencyCode": "USD"
+            },
+            "FeeDiscountMonetaryAmount": {
+              "Amount": 70,
+              "CurrencyCode": "USD"
+            },
+            "FeesEstimate": {
+              "TimeOfFeesEstimated": "2020-07-13T19:42:04.284Z",
+              "TotalFeesEstimate": {
+                "Amount": 90,
+                "CurrencyCode": "USD"
+              },
+              "FeeDetails": [
+                {
+                  "FeeType": "feeType",
+                  "FeeAmount": {
+                    "Amount": 10,
+                    "CurrencyCode": "USD"
+                  },
+                  "TaxAmount": {
+                    "Amount": 20,
+                    "CurrencyCode": "USD"
+                  },
+                  "FeePromotion": {
+                    "Amount": 30,
+                    "CurrencyCode": "USD"
+                  },
+                  "FinalFee": {
+                    "Amount": 40,
+                    "CurrencyCode": "USD"
+                  },
+                  "IncludedFees": [
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    },
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "FeeType": "feeType",
+                  "FeeAmount": {
+                    "Amount": 10,
+                    "CurrencyCode": "USD"
+                  },
+                  "TaxAmount": {
+                    "Amount": 20,
+                    "CurrencyCode": "USD"
+                  },
+                  "FeePromotion": {
+                    "Amount": 30,
+                    "CurrencyCode": "USD"
+                  },
+                  "FinalFee": {
+                    "Amount": 40,
+                    "CurrencyCode": "USD"
+                  },
+                  "IncludedFees": [
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    },
+                    {
+                      "FeeType": "feeType",
+                      "FeeAmount": {
+                        "Amount": 10,
+                        "CurrencyCode": "USD"
+                      },
+                      "TaxAmount": {
+                        "Amount": 20,
+                        "CurrencyCode": "USD"
+                      },
+                      "FeePromotion": {
+                        "Amount": 30,
+                        "CurrencyCode": "USD"
+                      },
+                      "FinalFee": {
+                        "Amount": 40,
+                        "CurrencyCode": "USD"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "FULFILLMENT_ORDER_STATUS": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "FULFILLMENT_ORDER_STATUS",
+    "PayloadVersion": "2026-07-04",
+    "EventTime": "2026-07-04T00:02:48.501Z",
+    "Payload": {
+      "merchantId": "A3TH9S8BH6GOGM",
+      "fulfillmentServiceId": "FS01-o8vlfw8b1tiu1",
+      "eventType": "ORDER_STATUS_CHANGED",
+      "order": {
+        "orderId": "ORD123XYZ",
+        "status": "COMPLETE",
+        "lineItems": [
+          {
+            "lineItemId": "LI789012",
+            "product": {
+              "productIdentifier": {
+                "amazonSku": "SKU123"
+              },
+              "perUnitDeclaredValue": {
+                "currencyCode": "USD",
+                "amount": "14.99"
+              }
+            },
+            "amount": {
+              "unit": "EACHES",
+              "value": "2.0"
+            },
+            "cancelledAmount": {
+              "unit": "EACHES",
+              "value": "0"
+            },
+            "unfulfillableAmount": {
+              "unit": "EACHES",
+              "value": "0"
+            }
+          }
+        ],
+        "shipments": [
+          {
+            "amazonShipmentId": "SHIP901234",
+            "amazonFacility": {
+              "facilityId": "FC456"
+            },
+            "status": "SHIPPED",
+            "items": [
+              {
+                "lineItemId": "LI789012",
+                "productIdentifier": {
+                  "amazonSku": "SKU123"
+                },
+                "amount": {
+                  "value": "1.0",
+                  "unit": "EACHES"
+                },
+                "packageId": "123",
+                "unitIdentifiers": {
+                  "IMEI": [
+                    "123456789"
+                  ]
+                }
+              }
+            ],
+            "packages": [
+              {
+                "packageId": "123",
+                "status": "DELIVERED",
+                "tracking": {
+                  "carrier": {
+                    "carrierCode": "FEDEX",
+                    "trackingNumber": "123456789"
+                  },
+                  "amazon": {
+                    "trackingNumber": "234567890"
+                  }
+                },
+                "shipmentItemIds": [
+                  "SI001"
+                ],
+                "deliveryTime": "2026-07-03T18:45:00.000Z"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "app-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "SubscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "PublishTime": "2026-07-04T00:02:50.501Z",
+      "NotificationId": "2012e8e5-b365-4cb1-9fd8-be9dfc6d5eaf"
+    }
+  },
+  "ITEM_INVENTORY_EVENT_CHANGE": {
+    "notificationVersion": "2020-09-04",
+    "notificationType": "ITEM_INVENTORY_EVENT_CHANGE",
+    "payloadVersion": "2020-09-04",
+    "eventTime": "2023-02-07T16:05:32.378Z",
+    "payload": {
+      "itemInventoryEventChanges": [
+        {
+          "accountId": "amzn1.merchant.o.A21CXK3C4ERTY8",
+          "marketplaceId": "ATVPDKIKX0DER",
+          "startTime": "2023-02-07T15:00:00Z",
+          "endTime": "2023-02-07T16:00:00Z",
+          "asin": "B00032HE0O",
+          "highlyAvailableInventory": 650
+        },
+        {
+          "accountId": "amzn1.merchant.o.A21CXK3C4ERTY8",
+          "marketplaceId": "ATVPDKIKX0DER",
+          "startTime": "2023-02-07T15:00:00Z",
+          "endTime": "2023-02-07T16:00:00Z",
+          "asin": "B00094A20U",
+          "highlyAvailableInventory": 519
+        }
+      ]
+    },
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.aacccfff-4455-4b7c-4422-664ecacdd336",
+      "subscriptionId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "publishTime": "2023-02-07T16:45:32.378Z",
+      "notificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    }
+  },
+  "ITEM_PRODUCT_TYPE_CHANGE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "ITEM_PRODUCT_TYPE_CHANGE",
+    "PayloadVersion": "1.0",
+    "EventTime": "2019-03-20T18:59:30.194Z",
+    "Payload": {
+      "MarketplaceId": "ATVPDKIKX0DER",
+      "Asin": "B1234567",
+      "PreviousProductType": "PET_HEALTH_CARE",
+      "CurrentProductType": "PET_APPAREL"
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.f1234566-aaec-55a6-b123-bcb752069ec5",
+      "SubscriptionId": "93b098e1-c42-2f45-93a1-78910a6a8369",
+      "PublishTime": "2019-03-20T18:59:48.768Z",
+      "NotificationId": "0e999936-da2c-4f9c-9fc2-02b67bae5f49"
+    }
+  },
+  "ITEM_SALES_EVENT_CHANGE": {
+    "notificationVersion": "2020-09-04",
+    "notificationType": "ITEM_SALES_EVENT_CHANGE",
+    "payloadVersion": "2020-09-04",
+    "eventTime": "2023-02-07T16:05:32.378Z",
+    "payload": {
+      "itemSalesEventChanges": [
+        {
+          "accountId": "amzn1.merchant.o.A21CXK3C4ERTY8",
+          "marketplaceId": "ATVPDKIKX0DER",
+          "currencyCode": "USD",
+          "startTime": "2023-02-07T15:00:00Z",
+          "endTime": "2023-02-07T16:00:00Z",
+          "asin": "B00032HE0O",
+          "orderedUnits": 9,
+          "orderedRevenue": 80.91
+        },
+        {
+          "accountId": "amzn1.merchant.o.A21CXK3C4ERTY8",
+          "marketplaceId": "ATVPDKIKX0DER",
+          "currencyCode": "USD",
+          "startTime": "2023-02-07T15:00:00Z",
+          "endTime": "2023-02-07T16:00:00Z",
+          "asin": "B00094A20U",
+          "orderedUnits": 5,
+          "orderedRevenue": 527.6
+        }
+      ]
+    },
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.aacccfff-4455-4b7c-4422-664ecacdd336",
+      "subscriptionId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "publishTime": "2023-02-07T16:45:32.378Z",
+      "notificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    }
+  },
+  "LISTINGS_ITEM_ISSUES_CHANGE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "LISTINGS_ITEM_ISSUES_CHANGE",
+    "PayloadVersion": "2023-12-13",
+    "EventTime": "2024-02-05T18:59:30.194Z",
+    "Payload": {
+      "SellerId": "AXXXXXXXXXXXXX",
+      "MarketplaceId": "ATVPDKIKX0DER",
+      "Asin": "BT6RZ7JM4H",
+      "Sku": "NLS-SHOES-03",
+      "Severities": [
+        "ERROR",
+        "WARNING"
+      ],
+      "EnforcementActions": [
+        "SEARCH_SUPPRESSED",
+        "LISTING_SUPPRESSED",
+        "ATTRIBUTE_SUPPRESSED",
+        "CATALOG_ITEM_REMOVED"
+      ],
+      "Issues": [
+        {
+          "code": "90244",
+          "message": "We can't accept the Shelf life you entered for product_expiration_type. To fix this, select an approved value from the list for your product category and resubmit.",
+          "severity": "ERROR",
+          "attributeNames": [
+            "product_expiration_type"
+          ],
+          "categories": [
+            "PRODUCT"
+          ],
+          "enforcements": {
+            "actions": [
+              {
+                "action": "LISTING_SUPPRESSED"
+              },
+              {
+                "action": "ATTRIBUTE_SUPPRESSED"
+              },
+              {
+                "action": "CATALOG_ITEM_REMOVED"
+              },
+              {
+                "action": "SEARCH_SUPPRESSED"
+              }
+            ],
+            "exemption": {
+              "status": "NOT_EXEMPT"
+            }
+          },
+          "marketplaceIds": [
+            "ATVPDKIKX0DER"
+          ]
+        },
+        {
+          "code": "18448",
+          "message": "Your submission is missing few key attributes: directions. Missing these attributes do not block your product from being displayed on Amazon. However it impacts the overall quality of your listing.",
+          "severity": "WARNING",
+          "attributeNames": [
+            "directions"
+          ],
+          "categories": [
+            "MISSING_ATTRIBUTE",
+            "PRODUCT"
+          ],
+          "marketplaceIds": [
+            "ATVPDKIKX0DER"
+          ]
+        }
+      ],
+      "Locale": "en_US",
+      "IssuesCoverage": "COMPLETE",
+      "TotalIssueCount": 2,
+      "IncludedIssueCount": 2
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.f108f511-eeac-46a6-b125-bcb752069ed0",
+      "SubscriptionId": "93b098e1-c42-2f45-93a1-78910a6a8369",
+      "PublishTime": "2024-02-05T18:59:48.768Z",
+      "NotificationId": "8e009934-da2c-4f9c-9bc7-93f23b7e1f60"
+    }
+  },
+  "LISTINGS_ITEM_MFN_QUANTITY_CHANGE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "LISTINGS_ITEM_MFN_QUANTITY_CHANGE",
+    "PayloadVersion": "1.0",
+    "EventTime": "2021-02-03T18:59:30.194Z",
+    "Payload": {
+      "SellerId": "AXXXXXXXXXXXXX",
+      "FulfillmentChannelCode": "DEFAULT",
+      "Sku": "NLS-SHOES-03",
+      "Quantity": 99
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.f108f511-eeac-46a6-b125-bcb752069ed0",
+      "SubscriptionId": "93b098e1-c42-2f45-93a1-78910a6a8369",
+      "PublishTime": "2021-02-03T18:59:30.194Z",
+      "NotificationId": "8e009934-da2c-4f9c-9bc7-93f23b7e1f60"
+    }
+  },
+  "LISTINGS_ITEM_STATUS_CHANGE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "LISTINGS_ITEM_STATUS_CHANGE",
+    "PayloadVersion": "1.0",
+    "EventTime": "2021-02-03T18:59:30.194Z",
+    "Payload": {
+      "SellerId": "A3AYAZLIQ7AX77",
+      "MarketplaceId": "ATVPDKIKX0DER",
+      "Asin": "BT6RZ7JM4H",
+      "Sku": "NLS-SHOES-03",
+      "CreatedDate": "2021-02-03T18:50:26.196Z",
+      "Status": [
+        "BUYABLE",
+        "DISCOVERABLE"
+      ]
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.f108f511-eeac-46a6-b125-bcb752069ed0",
+      "SubscriptionId": "93b098e1-c42-2f45-93a1-78910a6a8369",
+      "PublishTime": "2021-02-03T18:59:30.194Z",
+      "NotificationId": "8e009934-da2c-4f9c-9bc7-93f23b7e1f60"
+    }
+  },
+  "LISTINGS_ITEM_SUBMISSION_STATUS_CHANGED": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "LISTINGS_ITEM_SUBMISSION_STATUS_CHANGED",
+    "PayloadVersion": "1.0",
+    "EventTime": "2021-02-03T18:59:30.194Z",
+    "Payload": {
+      "SellerId": "AXXXXXXXXXXXXX",
+      "MarketplaceIds": [
+        "ATVPDKIKX0DER"
+      ],
+      "Sku": "NLS-SHOES-03",
+      "SubmissionId": "9bba6a01477c43f8ac68fc89134e523a",
+      "SubmissionStatus": "COMPLETE"
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.f108f511-eeac-46a6-b125-bcb752069ed0",
+      "SubscriptionId": "93b098e1-c42-2f45-93a1-78910a6a8369",
+      "PublishTime": "2021-02-03T18:59:48.768Z",
+      "NotificationId": "8e009934-da2c-4f9c-9bc7-93f23b7e1f60"
+    }
+  },
+  "ORDER_CHANGE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "ORDER_CHANGE",
+    "PayloadVersion": "1.0",
+    "EventTime": "2020-01-11T00:09:53.109Z",
+    "Payload": {
+      "OrderChangeNotification": {
+        "NotificationLevel": "OrderLevel",
+        "SellerId": "A3TH9S8BH6GOGM",
+        "AmazonOrderId": "903-8868176-2219830",
+        "OrderChangeType": "BuyerRequestedChange",
+        "OrderChangeTrigger": {
+          "TimeOfOrderChange": "2022-11-29T19:42:04.284Z",
+          "ChangeReason": "Buyer Requested Cancel"
+        },
+        "Summary": {
+          "MarketplaceId": "ATVPDKIKX0DER",
+          "OrderStatus": "Unshipped",
+          "PurchaseDate": "2022-07-13T19:42:04.284Z",
+          "DestinationPostalCode": "48110",
+          "FulfillmentType": "MFN",
+          "OrderType": "StandardOrder",
+          "NumberOfItemsShipped": 0,
+          "NumberOfItemsUnshipped": 10,
+          "EarliestDeliveryDate": "2022-11-07T19:42:04.284Z",
+          "LatestDeliveryDate": "2022-12-07T19:42:04.284Z",
+          "EarliestShipDate": "2022-11-07T19:42:04.284Z",
+          "LatestShipDate": "2022-12-07T19:42:04.284Z",
+          "CancelNotifyDate": "2022-12-07T19:42:04.284Z",
+          "OrderPrograms": [
+            "Business"
+          ],
+          "ShippingPrograms": [
+            "EasyShip"
+          ],
+          "EasyShipShipmentStatus": "Delivered",
+          "ElectronicInvoiceStatus": "NotFound",
+          "OrderItems": [
+            {
+              "OrderItemId": "OIID34853450",
+              "SellerSKU": "SellerSKUID1",
+              "SupplySourceId": "d7679e14-031b-4ab3-a81b-ec4fc7a460b3",
+              "OrderItemStatus": "Unshipped",
+              "Quantity": 10,
+              "QuantityShipped": 0,
+              "IsBuyerRequestedCancel": true,
+              "ItemEarliestDeliveryDate": "2022-11-07T19:42:04.284Z",
+              "ItemLatestDeliveryDate": "2022-12-07T19:42:04.284Z"
+            }
+          ]
+        }
+      }
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "app-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "SubscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "PublishTime": "2020-07-13T19:42:04.284Z",
+      "NotificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    }
+  },
+  "PRICING_HEALTH": {
+    "notificationVersion": "1.0",
+    "notificationType": "PRICING_HEALTH",
+    "payloadVersion": "1.0",
+    "eventTime": "2020-09-23T21:30:13.713Z",
+    "payload": {
+      "issueType": "BuyBoxDisqualification",
+      "sellerId": "A3EZFOFNDPFB8R",
+      "offerChangeTrigger": {
+        "marketplaceId": "ATVPDKIKX0DER",
+        "asin": "B007IBIWZY",
+        "itemCondition": "new",
+        "timeOfOfferChange": "2020-09-23T21:30:13.409Z"
+      },
+      "merchantOffer": {
+        "condition": "new",
+        "fulfillmentType": "MFN",
+        "listingPrice": {
+          "amount": 8184.23,
+          "currencyCode": "USD"
+        },
+        "shipping": {
+          "amount": 4.49,
+          "currencyCode": "USD"
+        },
+        "landedPrice": {
+          "amount": 8188.72,
+          "currencyCode": "USD"
+        },
+        "points": {
+          "pointsNumber": 34343
+        }
+      },
+      "summary": {
+        "numberOfOffers": [
+          {
+            "condition": "new",
+            "fulfillmentType": "MFN",
+            "offerCount": 3
+          }
+        ],
+        "buyBoxEligibleOffers": [
+          {
+            "condition": "new",
+            "fulfillmentType": "MFN",
+            "offerCount": 3
+          }
+        ],
+        "buyBoxPrices": [
+          {
+            "condition": "new",
+            "listingPrice": {
+              "amount": 8184.23,
+              "currencyCode": "USD"
+            },
+            "shipping": {
+              "amount": 4.49,
+              "currencyCode": "USD"
+            },
+            "landedPrice": {
+              "amount": 8188.72,
+              "currencyCode": "USD"
+            },
+            "points": {
+              "pointsNumber": 34343
+            }
+          }
+        ],
+        "salesRankings": [
+          {
+            "productCategoryId": "lawn_and_garden_display_on_website",
+            "rank": 4013
+          },
+          {
+            "productCategoryId": "home_garden_display_on_website",
+            "rank": 17316
+          }
+        ],
+        "referencePrice": {
+          "averageSellingPrice": {
+            "amount": 7500,
+            "currencyCode": "USD"
+          },
+          "competitivePriceThreshold": {
+            "amount": 8000,
+            "currencyCode": "USD"
+          },
+          "msrpPrice": {
+            "amount": 7900,
+            "currencyCode": "USD"
+          },
+          "retailOfferPrice": {
+            "amount": 8000,
+            "currencyCode": "USD"
+          }
+        }
+      }
+    },
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.1da85d14-a68d-4ff3-9ff0-df6429e00d9a",
+      "subscriptionId": "e3a059ca-677a-442a-8d39-05b2848971b6",
+      "publishTime": "2020-09-23T21:30:16.903Z",
+      "notificationId": "23ae41cd-3537-4676-af46-6ee9abf8802e"
+    }
+  },
+  "PRODUCT_TYPE_DEFINITIONS_CHANGE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "PRODUCT_TYPE_DEFINITIONS_CHANGE",
+    "PayloadVersion": "1.0",
+    "EventTime": "2021-02-03T18:59:30.194Z",
+    "Payload": {
+      "AccountId": "AXXXXXXXXXXX",
+      "MarketplaceId": "ATVPDKIKX0DER",
+      "ProductTypeVersion": "Uyp-Z6z_y2HhQD2x8sDBXkRAuxBqBionr",
+      "NewProductTypes": [
+        "LUGGAGE",
+        "SHOES"
+      ]
+    },
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.f1234566-aaec-55a6-b123-bcb752069ec5",
+      "SubscriptionId": "93b098e1-c42-2f45-93a1-78910a6a8369",
+      "PublishTime": "2021-02-03T18:59:30.194Z",
+      "NotificationId": "0e999936-da2c-4f9c-9fc2-02b67bae5f49"
+    }
+  },
+  "REPORT_PROCESSING_FINISHED": {
+    "notificationVersion": "2020-09-04",
+    "notificationType": "REPORT_PROCESSING_FINISHED",
+    "payloadVersion": "2020-09-04",
+    "eventTime": "2020-07-14T03:35:13.214Z",
+    "payload": {
+      "reportProcessingFinishedNotification": {
+        "sellerId": "A3TH9S8BH6GOGM",
+        "accountId": "amzn1.merchant.o.A3TH9S8BH6GOGM",
+        "reportId": "54517018502",
+        "reportType": "GET_FLAT_FILE_ACTIONABLE_ORDER_DATA",
+        "processingStatus": "CANCELLED",
+        "reportDocumentId": "amzn1.tortuga.3.edbcd0d8-3434-8222-1234-52ad8ade1208.REP4567URI9BMZ"
+      }
+    },
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.aacccfff-4455-4b7c-4422-664ecacdd336",
+      "subscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "publishTime": "2020-07-13T19:42:04.284Z",
+      "notificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    }
+  },
+  "SHIPMENT_TRACKING_MILESTONE_CHANGED": {
+    "notificationVersion": "1.0",
+    "notificationType": "SHIPMENT_TRACKING_MILESTONE_CHANGED",
+    "payloadVersion": "2026-01-30",
+    "eventTime": "2025-08-08T12:45:48.501Z",
+    "notificationMetadata": {
+      "applicationId": "amzn1.sellerapps.app.g2134566-aaec-55a6-b123-bcb752069ba4",
+      "subscriptionId": "7b28cc50-95c8-4641-add7-10af4b1fecd8",
+      "publishTime": "2025-08-08T12:47:50.501Z",
+      "notificationId": "6712e8e5-b365-4cb1-9fd8-be9dfc6d5bda"
+    },
+    "payload": {
+      "shipmentTrackingMilestoneChangedNotification": {
+        "trackingDetail": {
+          "identifier": {
+            "aftn": "AFTN987654321"
+          },
+          "latestMilestone": {
+            "status": {
+              "code": "DELIVERED",
+              "subCode": "PORCH",
+              "description": "Shipment delivered to porch"
+            },
+            "location": {
+              "address": {
+                "city": "Austin",
+                "region": "Texas",
+                "countryCode": "US"
+              }
+            },
+            "occurredAt": "2026-06-14T01:26:56Z"
+          },
+          "milestoneHistory": [
+            {
+              "status": {
+                "code": "DELIVERED",
+                "subCode": "PORCH",
+                "description": "Shipment delivered to porch"
+              },
+              "location": {
+                "address": {
+                  "city": "Austin",
+                  "region": "Texas",
+                  "countryCode": "US"
+                }
+              },
+              "occurredAt": "2026-06-14T01:26:56Z"
+            },
+            {
+              "status": {
+                "code": "OUT_FOR_DELIVERY",
+                "description": "Shipment is out for delivery"
+              },
+              "location": {
+                "address": {
+                  "city": "Buda",
+                  "region": "Texas",
+                  "countryCode": "US"
+                }
+              },
+              "occurredAt": "2026-06-13T16:20:51Z"
+            },
+            {
+              "status": {
+                "code": "SHIPPED",
+                "description": "Shipment has departed origin"
+              },
+              "occurredAt": "2026-06-13T05:21:43Z"
+            },
+            {
+              "status": {
+                "code": "CARRIER_ASSIGNED",
+                "description": "Carrier was assigned"
+              },
+              "occurredAt": "2026-06-13T04:41:37Z"
+            },
+            {
+              "status": {
+                "code": "ORDER_PREPARING",
+                "description": "Order is preparing to ship"
+              },
+              "occurredAt": "2026-06-12T19:43:40Z"
+            }
+          ],
+          "trackingEstimates": [
+            {
+              "type": "ESTIMATED_DELIVERY_DATE",
+              "estimatedInterval": {
+                "startTime": "2026-06-14T03:00:00Z",
+                "endTime": "2026-06-14T03:00:00Z"
+              },
+              "lastUpdatedTime": "2026-06-13T05:21:43Z"
+            }
+          ],
+          "trackingUrl": "https://www.swiship.com/track?id=AFTN987654321"
+        }
+      }
+    }
+  },
+  "TRANSACTION_UPDATE": {
+    "NotificationVersion": "1.0",
+    "NotificationType": "TRANSACTION_UPDATE",
+    "PayloadVersion": "1.0",
+    "EventTime": "2023-07-14T03:35:13.214Z",
+    "NotificationMetadata": {
+      "ApplicationId": "amzn1.sellerapps.app.aacccfff-4455-4b7c-4422-664ecacdd336",
+      "SubscriptionId": "subscription-id-d0e9e693-c3ad-4373-979f-ed4ec98dd746",
+      "PublishTime": "2023-07-14T03:35:13.214Z",
+      "NotificationId": "d0e9e693-c3ad-4373-979f-ed4ec98dd746"
+    },
+    "Payload": {
+      "TransactionUpdateNotification": {
+        "SellingPartnerMetadata": {
+          "SellingPartnerId": "A3TH9S8BH6GOGM",
+          "MarketplaceId": "ATIV93840DER",
+          "AccountType": "PAYABLE"
+        },
+        "RelatedIdentifiers": [
+          {
+            "RelatedIdentifierName": "OrderId",
+            "RelatedIdentifierValue": "8129762527551"
+          }
+        ],
+        "TransactionType": "Shipment",
+        "PostedDate": "2023-07-14T03:35:13.214Z",
+        "TotalAmount": {
+          "CurrencyAmount": 10,
+          "CurrencyCode": "USD"
+        }
+      }
+    }
+  }
+}

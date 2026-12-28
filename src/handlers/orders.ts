@@ -2,6 +2,7 @@ import { invalidInput, notFound } from '../errors.ts';
 import type { Context, Handlers } from '../context.ts';
 import { postShipment } from '../ledger.ts';
 import { formatMinor, marketplace, toMinor } from '../marketplaces.ts';
+import { notifyOrderChange } from '../notifications.ts';
 import { decodeToken, encodeToken, scopeOf } from '../paging.ts';
 import type { Json } from '../spec.ts';
 import type { Store } from '../store.ts';
@@ -32,7 +33,7 @@ const ITEM_PARTS: Record<string, string> = {
   tax: 'TAX',
 };
 
-function loadOrder(store: Store, orderId: string): Json {
+export function loadOrder(store: Store, orderId: string): Json {
   if (!ORDER_ID.test(orderId)) throw invalidInput(`OrderId: ${orderId} is invalid, should be in 3-7-7 format.`);
   const order = store.get<Json>(KIND, orderId);
   if (!order) throw notFound(`Order ${orderId} was not found.`);
@@ -133,6 +134,7 @@ export const orderHandlers: Handlers = {
     }
     order.lastUpdatedTime = clock.iso();
     store.put(KIND, order.orderId, order);
+    notifyOrderChange(order, { store, clock });
     return { status: 202, body: {} };
   },
 
@@ -186,6 +188,7 @@ export const orderHandlers: Handlers = {
     order.lastUpdatedTime = clock.iso();
     store.put(KIND, order.orderId, order);
     postShipment(order, { store, clock });
+    notifyOrderChange(order, { store, clock });
     return { status: 204 };
   },
 };
@@ -287,6 +290,7 @@ export function placeOrder(input: NewOrder, { store, clock }: Pick<Context, 'sto
   };
   store.put(KIND, orderId, order);
   postShipment(order, { store, clock }, created);
+  notifyOrderChange(order, { store, clock });
   return order;
 }
 
@@ -306,5 +310,6 @@ export function setOrderStatus(orderId: string, status: string, { store, clock }
   order.lastUpdatedTime = clock.iso();
   store.put(KIND, orderId, order);
   postShipment(order, { store, clock });
+  notifyOrderChange(order, { store, clock });
   return order;
 }

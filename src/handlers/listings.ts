@@ -1,10 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import { invalidInput, notFound } from '../errors.ts';
 import type { Context, Handlers } from '../context.ts';
+import { notify } from '../notifications.ts';
 import { decodeToken, encodeToken, scopeOf } from '../paging.ts';
 import type { Json } from '../spec.ts';
 
-interface Listing {
+type Base = Pick<Context, 'store' | 'clock'>;
+
+export interface Listing {
   sellerId: string;
   sku: string;
   asin: string;
@@ -18,7 +21,7 @@ interface Listing {
 const KIND = 'listing';
 const keyOf = (sellerId: string, sku: string) => JSON.stringify([sellerId, sku]);
 
-function view(listing: Listing, marketplaceIds: string[], includedData: string[], { clock }: Context): Json {
+function view(listing: Listing, marketplaceIds: string[], includedData: string[], { clock }: Base): Json {
   const shared = marketplaceIds.filter((id) => listing.marketplaceIds.includes(id));
   const inMarket = (name: string, id: string): Json | undefined =>
     listing.attributes[name]?.find((entry) => !entry.marketplace_id || entry.marketplace_id === id);
@@ -56,6 +59,106 @@ function view(listing: Listing, marketplaceIds: string[], includedData: string[]
     productTypes: () => shared.map((id) => ({ marketplaceId: id, productType: listing.productType })),
   };
   return { sku: listing.sku, ...Object.fromEntries(includedData.map((name) => [name, parts[name]!()])) };
+}
+
+interface ListingId {
+  sellerId: string;
+  sku: string;
+}
+
+interface WriteOptions {
+  /** Work out the result without keeping it. */
+  preview?: boolean;
+  /** When the change happened, if not now. */
+  at?: number;
+}
+
+const load = ({ sellerId, sku }: ListingId, { store }: Base) => store.get<Listing>(KIND, keyOf(sellerId, sku));
+
+/** Keeps a change and tells subscribers about a new status or quantity. */
+function save(before: Listing | undefined, after: Listing, base: Base, { preview, at }: WriteOptions): Listing {
+  if (preview) return after;
+  const key = keyOf(after.sellerId, after.sku);
+  if (after.marketplaceIds.length > 0) base.store.put(KIND, key, after);
+  else base.store.delete(KIND, key);
+
+  const statusIn = (listing: Listing | undefined, id: string): string[] =>
+    listing?.marketplaceIds.includes(id) ? view(listing, [id], ['summaries'], base).summaries[0].status : ['DELETED'];
+  for (const marketplaceId of new Set([...(before?.marketplaceIds ?? []), ...after.marketplaceIds])) {
+    const status = statusIn(after, marketplaceId);
+    if (isDeepStrictEqual(status, statusIn(before, marketplaceId))) continue;
+    const payload = {
+      SellerId: after.sellerId,
+      MarketplaceId: marketplaceId,
+      Asin: after.asin,
+      Sku: after.sku,
+      CreatedDate: base.clock.iso(after.created),
+      Status: status,
+    };
+    notify('LISTINGS_ITEM_STATUS_CHANGE', payload, base, { at, marketplaceId });
+  }
+  const quantityOf = (listing?: Listing) =>
+    listing?.attributes.fulfillment_availability?.find((entry) => (entry.fulfillment_channel_code ?? 'DEFAULT') === 'DEFAULT')?.quantity;
+  const quantity = quantityOf(after);
+  if (after.marketplaceIds.length > 0 && quantity !== undefined && quantity !== quantityOf(before)) {
+    const payload = { SellerId: after.sellerId, FulfillmentChannelCode: 'DEFAULT', Sku: after.sku, Quantity: quantity };
+    notify('LISTINGS_ITEM_MFN_QUANTITY_CHANGE', payload, base, { at });
+  }
+  return after;
+}
+
+function checkAttributes(attributes: Record<string, unknown>): void {
+  for (const [name, value] of Object.entries(attributes)) {
+    if (!Array.isArray(value)) throw invalidInput(`Attribute ${name} must be a list.`);
+  }
+}
+
+/** Creates a listing, or replaces its attributes. */
+export function putListing(
+  id: ListingId,
+  input: { productType: string; marketplaceIds: string[]; attributes: Record<string, Json[]> },
+  base: Base,
+  options: WriteOptions = {},
+): Listing {
+  checkAttributes(input.attributes);
+  const at = options.at ?? base.clock.now();
+  const before = load(id, base);
+  const after: Listing = {
+    sellerId: id.sellerId,
+    sku: id.sku,
+    asin: before?.asin ?? `B0${base.store.digits(8)}`,
+    productType: input.productType,
+    marketplaceIds: [...new Set([...(before?.marketplaceIds ?? []), ...input.marketplaceIds])],
+    attributes: input.attributes,
+    created: before?.created ?? at,
+    updated: at,
+  };
+  return save(before, after, base, options);
+}
+
+/** Changes some attributes. Returns undefined when the SKU doesn't exist. */
+export function patchListing(id: ListingId, patches: Json[], base: Base, options: WriteOptions = {}): Listing | undefined {
+  const before = load(id, base);
+  if (!before) return undefined;
+  const attributes = { ...before.attributes };
+  for (const patch of patches) applyPatch(attributes, patch);
+  checkAttributes(attributes);
+  return save(before, { ...before, attributes, updated: options.at ?? base.clock.now() }, base, options);
+}
+
+/** Removes a listing from some marketplaces. Returns undefined when the SKU doesn't exist. */
+export function deleteListing(id: ListingId, marketplaceIds: string[], base: Base, options: WriteOptions = {}): Listing | undefined {
+  const before = load(id, base);
+  if (!before) return undefined;
+  const rest = before.marketplaceIds.filter((marketplaceId) => !marketplaceIds.includes(marketplaceId));
+  return save(before, { ...before, marketplaceIds: rest }, base, options);
+}
+
+export function readListing(id: ListingId, marketplaceIds: string[], includedData: string[], base: Base): Json | undefined {
+  const listing = load(id, base);
+  return listing?.marketplaceIds.some((marketplaceId) => marketplaceIds.includes(marketplaceId))
+    ? view(listing, marketplaceIds, includedData, base)
+    : undefined;
 }
 
 function submission(sku: string, status: string, query: Json, { store }: Context, listing?: Listing, issues: Json[] = []) {
@@ -107,57 +210,33 @@ function applyPatch(attributes: Record<string, Json[]>, patch: Json): void {
   }
 }
 
+const idOf = (path: Record<string, string>) => path as unknown as ListingId;
+
 export const listingHandlers: Handlers = {
   'listingsItems_2021-08-01.putListingsItem': ({ path, query, body }, context) => {
-    const { store, clock } = context;
-    const { sellerId, sku } = path as { sellerId: string; sku: string };
-    for (const [name, value] of Object.entries(body.attributes)) {
-      if (!Array.isArray(value)) throw invalidInput(`Attribute ${name} must be a list.`);
-    }
-    const existing = store.get<Listing>(KIND, keyOf(sellerId, sku));
-    const listing: Listing = {
-      sellerId,
-      sku,
-      asin: existing?.asin ?? `B0${store.digits(8)}`,
-      productType: body.productType,
-      marketplaceIds: [...new Set([...(existing?.marketplaceIds ?? []), ...query.marketplaceIds])],
-      attributes: body.attributes,
-      created: existing?.created ?? clock.now(),
-      updated: clock.now(),
-    };
-    if (query.mode === 'VALIDATION_PREVIEW') return submission(sku, 'VALID', query, context, listing);
-    store.put(KIND, keyOf(sellerId, sku), listing);
-    return submission(sku, 'ACCEPTED', query, context, listing);
+    const preview = query.mode === 'VALIDATION_PREVIEW';
+    const input = { productType: body.productType, marketplaceIds: query.marketplaceIds, attributes: body.attributes };
+    const listing = putListing(idOf(path), input, context, { preview });
+    return submission(listing.sku, preview ? 'VALID' : 'ACCEPTED', query, context, listing);
   },
 
   'listingsItems_2021-08-01.patchListingsItem': ({ path, query, body }, context) => {
-    const { store, clock } = context;
-    const key = keyOf(path.sellerId!, path.sku!);
-    const listing = store.get<Listing>(KIND, key);
+    const preview = query.mode === 'VALIDATION_PREVIEW';
+    const listing = patchListing(idOf(path), body.patches, context, { preview });
     if (!listing) return submission(path.sku!, 'INVALID', query, context, undefined, [unknownSku(path.sku!)]);
-    for (const patch of body.patches) applyPatch(listing.attributes, patch);
-    listing.updated = clock.now();
-    if (query.mode === 'VALIDATION_PREVIEW') return submission(listing.sku, 'VALID', query, context, listing);
-    store.put(KIND, key, listing);
-    return submission(listing.sku, 'ACCEPTED', query, context, listing);
+    return submission(listing.sku, preview ? 'VALID' : 'ACCEPTED', query, context, listing);
   },
 
   'listingsItems_2021-08-01.deleteListingsItem': ({ path, query }, context) => {
-    const key = keyOf(path.sellerId!, path.sku!);
-    const listing = context.store.get<Listing>(KIND, key);
+    const listing = deleteListing(idOf(path), query.marketplaceIds, context);
     if (!listing) return submission(path.sku!, 'INVALID', query, context, undefined, [unknownSku(path.sku!)]);
-    listing.marketplaceIds = listing.marketplaceIds.filter((id) => !query.marketplaceIds.includes(id));
-    if (listing.marketplaceIds.length > 0) context.store.put(KIND, key, listing);
-    else context.store.delete(KIND, key);
     return submission(listing.sku, 'ACCEPTED', query, context);
   },
 
   'listingsItems_2021-08-01.getListingsItem': ({ path, query }, context) => {
-    const listing = context.store.get<Listing>(KIND, keyOf(path.sellerId!, path.sku!));
-    if (!listing || !listing.marketplaceIds.some((id) => query.marketplaceIds.includes(id))) {
-      throw notFound(`SKU '${path.sku}' not found in marketplace ${query.marketplaceIds.join(', ')}.`);
-    }
-    return { status: 200, body: view(listing, query.marketplaceIds, query.includedData, context) };
+    const found = readListing(idOf(path), query.marketplaceIds, query.includedData, context);
+    if (!found) throw notFound(`SKU '${path.sku}' not found in marketplace ${query.marketplaceIds.join(', ')}.`);
+    return { status: 200, body: found };
   },
 
   'listingsItems_2021-08-01.searchListingsItems': ({ path, query }, context) => {
