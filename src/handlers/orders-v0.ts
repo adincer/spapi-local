@@ -4,6 +4,7 @@ import { ORDER_STATUS } from '../notifications.ts';
 import { decodeToken, encodeToken, scopeOf } from '../paging.ts';
 import type { Json } from '../spec.ts';
 import { requireDate } from '../validate.ts';
+import { easyShipStatus } from './easy-ship.ts';
 import { loadOrder } from './orders.ts';
 
 // Amazon removes these read calls on 27 March 2027. They show the same orders as v2026-01-01, in the older format.
@@ -17,9 +18,10 @@ function address({ recipient }: Json) {
   return { Name: name, AddressLine1: addressLine1, City: city, PostalCode: postalCode, CountryCode: countryCode, AddressType: 'Residential' };
 }
 
-function view(order: Json): Json {
+function view(order: Json, context: Pick<Context, 'store' | 'clock'>): Json {
   const { fulfillment, programs, orderItems } = order;
   const total = (field: string) => orderItems.reduce((sum: number, item: Json) => sum + item.fulfillment[field], 0);
+  const easyShip = easyShipStatus(order.orderId, context);
   return {
     AmazonOrderId: order.orderId,
     PurchaseDate: order.createdTime,
@@ -35,6 +37,7 @@ function view(order: Json): Json {
     PaymentMethod: 'Other',
     PaymentMethodDetails: ['Standard'],
     MarketplaceId: order.salesChannel.marketplaceId,
+    ...(easyShip && { EasyShipShipmentStatus: easyShip }),
     OrderType: 'StandardOrder',
     EarliestShipDate: fulfillment.shipByWindow.earliestDateTime,
     LatestShipDate: fulfillment.shipByWindow.latestDateTime,
@@ -70,7 +73,8 @@ function itemView(item: Json, order: Json): Json {
   };
 }
 
-function search({ query }: { query: Json }, { store, clock }: Context) {
+function search({ query }: { query: Json }, context: Context) {
+  const { store, clock } = context;
   const now = clock.now();
   let filters = query;
   let offset = 0;
@@ -91,7 +95,7 @@ function search({ query }: { query: Json }, { store, clock }: Context) {
   const field = LastUpdatedAfter ? 'LastUpdateDate' : 'PurchaseDate';
   const orders = store
     .list<Json>('order')
-    .map((order) => ({ order: view(order), email: order.buyer.buyerEmail }))
+    .map((order) => ({ order: view(order, context), email: order.buyer.buyerEmail }))
     .filter(
       ({ order, email }) =>
         within(order.PurchaseDate, 'CreatedAfter', 'CreatedBefore') &&
@@ -103,8 +107,8 @@ function search({ query }: { query: Json }, { store, clock }: Context) {
         matches('FulfillmentChannels', order.FulfillmentChannel) &&
         matches('PaymentMethods', order.PaymentMethod) &&
         matches('AmazonOrderIds', order.AmazonOrderId) &&
+        matches('EasyShipShipmentStatuses', order.EasyShipShipmentStatus) &&
         // Mock orders have none of these.
-        matches('EasyShipShipmentStatuses', undefined) &&
         matches('ElectronicInvoiceStatuses', undefined) &&
         !filters.SellerOrderId && !filters.ActualFulfillmentSupplySourceId && !filters.StoreChainStoreId && !filters.IsISPU &&
         (!filters.BuyerEmail || filters.BuyerEmail === email),
@@ -126,9 +130,9 @@ function search({ query }: { query: Json }, { store, clock }: Context) {
   };
 }
 
-const read = (build: (order: Json) => Json): Handlers[string] => ({ path }, { store }) => ({
+const read = (build: (order: Json, context: Context) => Json): Handlers[string] => ({ path }, context) => ({
   status: 200,
-  body: { payload: build(loadOrder(store, path.orderId!)) },
+  body: { payload: build(loadOrder(context.store, path.orderId!), context) },
 });
 
 export const orderV0Handlers: Handlers = {

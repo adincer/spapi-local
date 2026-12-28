@@ -90,6 +90,9 @@ test('a fee estimate matches what a shipment is charged', async (t) => {
   const { orderId } = mock.placeOrder({ items: [{ sellerSku: 'MUG' }], fulfilledBy: 'AMAZON', status: 'SHIPPED' });
   const { transactions } = (await call('GET', `/finances/2024-06-19/transactions?postedAfter=2026-02-01T00:00:00Z&relatedIdentifierName=ORDER_ID&relatedIdentifierValue=${orderId}`)).body.payload;
   assert.equal(transactions[0].totalAmount.currencyAmount, 25 - 6.1);
+  // python-amazon-sp-api sends null for prices it doesn't have.
+  const { ListingPrice } = request.PriceToEstimateFees;
+  assert.equal((await estimate('MUG', { ...request, PriceToEstimateFees: { ListingPrice, Shipping: null } })).Status, 'Success');
   assert.equal((await estimate('NOPE')).Status, 'ClientError');
   assert.equal((await estimate('MUG', { ...request, PriceToEstimateFees: { ListingPrice: { CurrencyCode: 'EUR', Amount: 25 } } })).Status, 'ClientError');
   const many = await call('POST', '/products/fees/v0/feesEstimate', [{ FeesEstimateRequest: request, IdType: 'ASIN', IdValue: 'B000000001' }]);

@@ -93,6 +93,10 @@ orders = client.search_orders(createdAfter="2020-01-01T00:00:00Z").payload["orde
 | Finances 2024-06-19 and v0 | transactions, balances, summaries, event groups |
 | Transfers 2024-06-01 | payouts, expected payouts, on-demand payouts, payment methods |
 | Sales v1 | order metrics by hour, day, week, month or year in any time zone |
+| Shipping v2 and v1 | rates, labels, tracking, cancelling, collection forms, carrier accounts |
+| Merchant Fulfillment v0 | eligible services, labels, refunds |
+| Easy Ship 2022-03-23 | time slots, scheduling one or many orders, package status |
+| Data Kiosk 2023-11-15 | queries that finish with the rows you set |
 | Notifications v1 | destinations, subscriptions with event filters, test notifications |
 | Messaging v1 | messages an order allows, sending each type, buyer locale |
 | Messaging 2026-04-20 | automation configurations |
@@ -115,7 +119,19 @@ curl localhost:4000/_local/transactions -d '{"type":"ServiceFee","amount":-25}'
 curl localhost:4000/_local/products -d '{"sellerSku":"MUG-BLUE-350","brand":"Acme","salesRank":120,"offers":[{"sellerId":"RIVAL","price":13.9,"fulfilledBy":"AMAZON"}]}'
 ```
 
-**Notifications** go to a local list instead of SQS or EventBridge. Subscribe as you would with Amazon, then read what was sent from `GET /_local/notifications`, or from `mock.notifications` in JavaScript. The mock sends `ORDER_CHANGE`, `TRANSACTION_UPDATE`, `LISTINGS_ITEM_STATUS_CHANGE`, `LISTINGS_ITEM_MFN_QUANTITY_CHANGE`, `REPORT_PROCESSING_FINISHED` and `FEED_PROCESSING_FINISHED` by itself. You can send any other type by hand:
+**Shipping** uses an invented carrier with invented prices. Buying a label ships the order, and the parcel moves as the clock does. Labels are real PDF, PNG or ZPL files marked as tests. To lose a parcel:
+
+```sh
+curl -X PUT localhost:4000/_local/deliveries/LOCAL123456789012 -d '{"outcome":"Lost"}'
+```
+
+**Data Kiosk** doesn't run your GraphQL. Set what a query returns:
+
+```sh
+curl localhost:4000/_local/query-results -d '{"match":"salesAndTrafficByAsin","rows":[{"childAsin":"B000000001"}]}'
+```
+
+**Notifications** go to a local list instead of SQS or EventBridge. Subscribe as you would with Amazon, then read what was sent from `GET /_local/notifications`, or from `mock.notifications` in JavaScript. The mock sends `ORDER_CHANGE`, `TRANSACTION_UPDATE`, `LISTINGS_ITEM_STATUS_CHANGE`, `LISTINGS_ITEM_MFN_QUANTITY_CHANGE`, `REPORT_PROCESSING_FINISHED`, `FEED_PROCESSING_FINISHED` and `DATA_KIOSK_QUERY_PROCESSING_FINISHED` by itself. You can send any other type by hand:
 
 ```sh
 curl localhost:4000/_local/notifications -d '{"type":"PRICING_HEALTH"}'
@@ -156,6 +172,8 @@ curl localhost:4000/_local/clock -d '{"advance":"61m"}'
 | `GET /_local/messages` | Buyer messages and review requests that were sent |
 | `POST /_local/report-templates` | Set the `content`, `gzip` and `outcome` (`DONE`, `FATAL`, `CANCELLED`, `STUCK`) for a `reportType` |
 | `POST /_local/feed-templates` | The same for a `feedType`. A feed whose template has `content` isn't applied |
+| `POST /_local/query-results` | Set the `rows` or `outcome` for Data Kiosk queries that contain the text in `match` |
+| `PUT /_local/deliveries/{trackingId}` | End a delivery as `Delivered`, `Lost`, `Undeliverable`, `Rejected` or `DeliveryAttempted` |
 | `POST /_local/faults` | Add a fault: `throttle`, `expired-token`, `server-error`, `unavailable`, `latency` or `disconnect`. Optional: `operation`, `times`, `after`, `delay`. An operation name such as `getOrder` covers every API that has one; `orders_2026-01-01.getOrder` picks one |
 | `GET`, `DELETE /_local/faults` | List or clear faults |
 | `POST /_local/clock` | Move time forward |
@@ -191,6 +209,8 @@ The models describe requests and responses, not behaviour. These parts are our i
 - Listings are checked only against product types that you gave a schema. Other types accept anything.
 - The catalog holds only products that you added, listed or sold. The 2020-12-01 catalog version still returns Amazon's examples.
 - Amazon doesn't publish how it picks the Buy Box. Here it is the lowest price with shipping. Other sellers exist only if you add them.
+- Any merchant-fulfilled order can use Easy Ship, in every marketplace. Cancelling a label refunds it but doesn't take back the shipment of the order.
+- Data Kiosk checks only that a query's braces match, not its fields.
 - Only `JSON_LISTINGS_FEED` is applied. Other feed types are accepted and change nothing.
 - Amazon doesn't publish which buyer messages an order allows, so those rules are our guess. Delivery is assumed on the last promised day.
 - Notification filters by marketplace and order change type work. Filter expressions and aggregation are stored but ignored.
