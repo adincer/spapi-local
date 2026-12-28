@@ -1,5 +1,7 @@
 import { invalidInput, notFound } from '../errors.ts';
 import type { Context, Handlers } from '../context.ts';
+import { postShipment } from '../ledger.ts';
+import { formatMinor, marketplace, toMinor } from '../marketplaces.ts';
 import { decodeToken, encodeToken, scopeOf } from '../paging.ts';
 import type { Json } from '../spec.ts';
 import type { Store } from '../store.ts';
@@ -28,16 +30,6 @@ const ITEM_PARTS: Record<string, string> = {
   cancellation: 'CANCELLATION',
   fulfillment: 'FULFILLMENT',
   tax: 'TAX',
-};
-
-export const MARKETPLACES: Record<string, { name: string; currency: string; country: string }> = {
-  ATVPDKIKX0DER: { name: 'Amazon.com', currency: 'USD', country: 'US' },
-  A2EUQ1WTGCTBG2: { name: 'Amazon.ca', currency: 'CAD', country: 'CA' },
-  A1F83G8C2ARO7P: { name: 'Amazon.co.uk', currency: 'GBP', country: 'GB' },
-  A1PA6795UKMFR9: { name: 'Amazon.de', currency: 'EUR', country: 'DE' },
-  A13V1IB3VIYZZH: { name: 'Amazon.fr', currency: 'EUR', country: 'FR' },
-  A33AVAJ2PDY3EV: { name: 'Amazon.com.tr', currency: 'TRY', country: 'TR' },
-  A1VC38T7YXB528: { name: 'Amazon.co.jp', currency: 'JPY', country: 'JP' },
 };
 
 function loadOrder(store: Store, orderId: string): Json {
@@ -193,6 +185,7 @@ export const orderHandlers: Handlers = {
     refreshStatus(order);
     order.lastUpdatedTime = clock.iso();
     store.put(KIND, order.orderId, order);
+    postShipment(order, { store, clock });
     return { status: 204 };
   },
 };
@@ -224,8 +217,7 @@ export function placeOrder(input: NewOrder, { store, clock }: Pick<Context, 'sto
   );
   if (unknown.length > 0) throw invalidInput(`Unknown order field: ${unknown.join(', ')}.`);
   const marketplaceId = input.marketplaceId ?? 'ATVPDKIKX0DER';
-  const market = MARKETPLACES[marketplaceId];
-  if (!market) throw invalidInput(`Unknown marketplaceId. Known ones: ${Object.keys(MARKETPLACES).join(', ')}.`);
+  const market = marketplace(marketplaceId);
   const status = input.status ?? 'UNSHIPPED';
   if (!STATUSES.includes(status) || status === 'PARTIALLY_SHIPPED') {
     throw invalidInput(`status must be one of ${STATUSES.filter((s) => s !== 'PARTIALLY_SHIPPED').join(', ')}. Use confirmShipment to ship part of an order.`);
@@ -239,13 +231,11 @@ export function placeOrder(input: NewOrder, { store, clock }: Pick<Context, 'sto
   if (!Array.isArray(items) || items.length === 0) throw invalidInput('items must be a list with at least one entry.');
 
   const created = input.createdTime ? requireDate('createdTime', input.createdTime) : clock.now();
-  const decimals = market.currency === 'JPY' ? 0 : 2;
-  const unit = 10 ** decimals;
-  const money = (minor: number) => ({ amount: (minor / unit).toFixed(decimals), currencyCode: market.currency });
+  const money = (minor: number) => ({ amount: formatMinor(minor, market.currency), currencyCode: market.currency });
   let total = 0;
   const orderItems = items.map((item, index) => {
     const quantity = item.quantity ?? 1;
-    const price = Math.round(Number(item.unitPrice ?? 19.99) * unit);
+    const price = toMinor(item.unitPrice ?? 19.99, market.currency);
     if (!Number.isInteger(quantity) || quantity < 1) throw invalidInput('Item quantity must be a whole number of at least 1.');
     if (!Number.isFinite(price) || price < 0) throw invalidInput('Item unitPrice must be a number.');
     const subtotal = price * quantity;
@@ -296,6 +286,7 @@ export function placeOrder(input: NewOrder, { store, clock }: Pick<Context, 'sto
     packages: [],
   };
   store.put(KIND, orderId, order);
+  postShipment(order, { store, clock }, created);
   return order;
 }
 
@@ -314,5 +305,6 @@ export function setOrderStatus(orderId: string, status: string, { store, clock }
   if (status !== 'SHIPPED') order.packages = [];
   order.lastUpdatedTime = clock.iso();
   store.put(KIND, orderId, order);
+  postShipment(order, { store, clock });
   return order;
 }

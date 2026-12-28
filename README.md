@@ -85,9 +85,19 @@ orders = client.search_orders(createdAfter="2020-01-01T00:00:00Z").payload["orde
 | Feeds 2021-06-30 | upload, create, get, list, cancel, download the result |
 | Listings Items 2021-08-01 | put, patch, delete, get, search, validation preview |
 | FBA Inventory v1 | summaries, plus the three sandbox operations that add stock |
+| Finances 2024-06-19 and v0 | transactions, balances, summaries, event groups |
+| Transfers 2024-06-01 | payouts, expected payouts, on-demand payouts, payment methods |
+| Sales v1 | order metrics by hour, day, week, month or year in any time zone |
 | Tokens 2021-03-01 | restricted data tokens |
 
 **Everything else** checks your request against the model and answers with Amazon's example, or with a body built from the schema when there is no valid example. These answers don't change. The `x-spapi-local-source` response header tells you which kind you got: `stateful`, `sandbox-match`, `model-example` or `generated`.
+
+**Money** follows from shipments. A shipped unit posts its price minus fees, stays deferred for 7 days, and is paid out at the end of a 14-day period. Move the clock forward to see it happen. The fees are simple defaults, 15% referral and 3.50 per FBA unit, and you can change them. Set them before you create orders:
+
+```sh
+curl localhost:4000/_local/finance -d '{"referralRate":0.08,"fbaFeePerUnit":4.1,"deferralDays":7,"settlementDays":14}'
+curl localhost:4000/_local/transactions -d '{"type":"ServiceFee","amount":-25}'
+```
 
 **Rate limits** use the rate and burst in each operation's documentation. `searchOrders` allows 20 calls, then one about every three minutes, so expect real 429s. Turn them off with `--rate-limits off`, or refill 100 times faster with `--rate-limits 100`. Some models state no limit, and those operations are never throttled.
 
@@ -114,6 +124,8 @@ curl localhost:4000/_local/clock -d '{"advance":"61m"}'
 | --- | --- |
 | `POST /_local/orders` | Place an order. All fields are optional: `orderId`, `marketplaceId`, `fulfilledBy`, `status`, `createdTime`, `programs`, `items` |
 | `PUT /_local/orders/{orderId}/status` | Move an order to another status |
+| `POST /_local/finance` | Set fee rates and payout timing |
+| `POST /_local/transactions` | Add a refund, charge or adjustment: `amount`, and optionally `type`, `orderId`, `marketplaceId`, `description`, `postedDate` |
 | `POST /_local/report-templates` | Set the `content`, `gzip` and `outcome` (`DONE`, `FATAL`, `CANCELLED`, `STUCK`) for a `reportType` |
 | `POST /_local/feed-templates` | The same for a `feedType` |
 | `POST /_local/faults` | Add a fault: `throttle`, `expired-token`, `server-error`, `unavailable`, `latency` or `disconnect`. Optional: `operation`, `times`, `after`, `delay`. An operation name such as `getOrder` covers every API that has one; `orders_2026-01-01.getOrder` picks one |
@@ -147,6 +159,7 @@ The models describe requests and responses, not behaviour. These parts are our i
 
 - Error codes and wording for 403, 429 and 5xx follow what developers have reported publicly. The messages for broken business rules are our own.
 - Changes show up immediately. A cancelled order is `CANCELLED` at once, and new orders appear in searches without Amazon's two-minute delay.
+- Money is simplified. There is one account type, no tax, no account-level reserve and no 48-hour delay before events appear. Payout dates count from a fixed calendar, not from when an account opened.
 - Listings are never checked against product type rules, so they never have issues.
 - Feeds are accepted but not applied. A `JSON_LISTINGS_FEED` doesn't change listings.
 - Reports contain a placeholder until you set a template.

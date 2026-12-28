@@ -1,9 +1,11 @@
 import { invalidInput } from '../errors.ts';
 import type { Handlers } from '../context.ts';
+import { financeHandlers } from './finances.ts';
 import { inventoryHandlers } from './inventory.ts';
 import { jobHandlers } from './jobs.ts';
 import { listingHandlers } from './listings.ts';
 import { orderHandlers } from './orders.ts';
+import { salesHandlers } from './sales.ts';
 
 const tokenHandlers: Handlers = {
   'tokens_2021-03-01.createRestrictedDataToken': ({ body }, { auth, caller }) => {
@@ -21,5 +23,7 @@ export const handlers: Handlers = {
   ...jobHandlers,
   ...listingHandlers,
   ...inventoryHandlers,
+  ...financeHandlers,
+  ...salesHandlers,
   ...tokenHandlers,
 };
