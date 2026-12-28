@@ -1,3 +1,4 @@
+import type { Task } from '../catch-up.ts';
 import { createDocument, documentLink, type StoredDocument } from '../documents.ts';
 import { invalidInput, notFound } from '../errors.ts';
 import type { Context, Handlers } from '../context.ts';
@@ -18,7 +19,7 @@ export interface JobTemplate {
   gzip?: boolean;
 }
 
-interface Job {
+export interface Job {
   id: string;
   type: string;
   marketplaceIds: string[];
@@ -50,15 +51,17 @@ interface Schedule {
 
 const RETENTION_MS = 90 * 86_400_000;
 
+type Progress = Pick<Job, 'created' | 'processingMs' | 'outcome' | 'finished' | 'cancelled'>;
+
 /** Status follows from the server time: queued for half the processing time, then in progress. */
-function statusOf(job: Job, now: number): string {
+export function statusOf(job: Progress, now: number): string {
   if (job.cancelled) return 'CANCELLED';
   const age = now - job.created;
   if (job.finished) return job.outcome;
   return age < job.processingMs / 2 ? 'IN_QUEUE' : 'IN_PROGRESS';
 }
 
-function timing(job: Job, status: string, { clock }: Context) {
+export function timing(job: Progress, status: string, { clock }: Context) {
   const started = status !== 'IN_QUEUE' && !job.cancelled;
   return {
     createdTime: clock.iso(job.created),
@@ -148,31 +151,21 @@ function addPeriod(at: number, period: string, times = 1): number {
 /** After a very long jump of the clock, only this many of a schedule's latest reports are created. */
 const MAX_CATCH_UP = 500;
 
-/**
- * Does everything that has come due since the last request, in the order it would
- * have happened: scheduled reports start, and reports and feeds finish.
- */
-export function catchUp(base: Base, processingMs: number): void {
-  const { store, clock } = base;
-  const now = clock.now();
+export function skipOldRuns({ store, clock }: Base): void {
   for (const schedule of store.list<Schedule>('report-schedule')) {
     const step = addPeriod(schedule.next, schedule.period) - schedule.next;
-    const skip = Math.floor((now - schedule.next) / step) - MAX_CATCH_UP;
+    const skip = Math.floor((clock.now() - schedule.next) / step) - MAX_CATCH_UP;
     if (skip > 0) store.put('report-schedule', schedule.id, { ...schedule, next: addPeriod(schedule.next, schedule.period, skip) });
   }
-  for (;;) {
-    const jobs = store.list<{ kind: Kind; id: string; due: number }>(PENDING).map((job) => ({
-      due: job.due,
-      run: () => finishJob(job.kind, job.id, job.due, base),
-    }));
-    const schedules = store.list<Schedule>('report-schedule').map((schedule) => ({
-      due: schedule.next,
-      run: () => runSchedule(schedule, processingMs, base),
-    }));
-    const ready = [...jobs, ...schedules].filter((task) => task.due <= now);
-    if (ready.length === 0) return;
-    ready.reduce((first, task) => (task.due < first.due ? task : first)).run();
-  }
+}
+
+/** Reports and feeds that will finish, and scheduled reports that will start. */
+export function jobTasks(base: Base, processingMs: number): Task[] {
+  const jobs = base.store.list<{ kind: Kind; id: string; due: number }>(PENDING);
+  return [
+    ...jobs.map((job) => ({ due: job.due, run: () => finishJob(job.kind, job.id, job.due, base) })),
+    ...base.store.list<Schedule>('report-schedule').map((schedule) => ({ due: schedule.next, run: () => runSchedule(schedule, processingMs, base) })),
+  ];
 }
 
 function runSchedule(schedule: Schedule, processingMs: number, base: Base): void {

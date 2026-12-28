@@ -21,6 +21,12 @@ export async function handleAdmin(
     const status = /^\/_local\/orders\/([^/]+)\/status$/.exec(path);
     if (method === 'PUT' && status) return send(200, { order: mock.setOrderStatus(status[1]!, body?.status) });
 
+    const delivery = /^\/_local\/deliveries\/([^/]+)$/.exec(path);
+    if (method === 'PUT' && delivery) {
+      mock.setDeliveryOutcome(delivery[1]!, body?.outcome);
+      return send(204);
+    }
+
     switch (`${method} ${path.replace(/\/$/, '')}`) {
       case 'GET /_local':
         return send(200, { name: 'spapi-local', now: mock.clock.iso(), operations: mock.spec.operations.length, faults: mock.faults.list() });
@@ -68,6 +74,9 @@ export async function handleAdmin(
         return send(204);
       case 'POST /_local/feed-templates':
         mock.setFeed(parseTemplate(body, 'feedType'));
+        return send(204);
+      case 'POST /_local/query-results':
+        mock.setQueryResult(object(body));
         return send(204);
       case 'GET /_local/faults':
         return send(200, { faults: mock.faults.list() });

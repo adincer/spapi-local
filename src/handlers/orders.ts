@@ -59,6 +59,68 @@ function refreshStatus(order: Json): void {
   order.fulfillment.fulfillmentStatus = open === 0 ? 'SHIPPED' : shipped > 0 ? 'PARTIALLY_SHIPPED' : 'UNSHIPPED';
 }
 
+/** Counts units as shipped, or takes them back when a package is replaced. */
+function moveUnits(order: Json, items: Json[], direction: 1 | -1): void {
+  for (const { orderItemId, quantity } of items) {
+    const item = order.orderItems.find((candidate: Json) => candidate.orderItemId === orderItemId);
+    if (!item) throw invalidInput(`Order item ${orderItemId} is not part of order ${order.orderId}.`);
+    if (quantity < 1) throw invalidInput('Quantities must be at least 1.');
+    item.fulfillment.quantityFulfilled += direction * quantity;
+    item.fulfillment.quantityUnfulfilled -= direction * quantity;
+    if (item.fulfillment.quantityUnfulfilled < 0) {
+      throw invalidInput(`Order item ${orderItemId} has fewer than ${quantity} units left to ship.`);
+    }
+  }
+}
+
+function saveShipped(order: Json, base: Pick<Context, 'store' | 'clock'>, at = base.clock.now()): void {
+  refreshStatus(order);
+  order.lastUpdatedTime = base.clock.iso(at);
+  base.store.put(KIND, order.orderId, order);
+  postShipment(order, base, at);
+  notifyOrderChange(order, base, at);
+}
+
+/** A parcel as a carrier describes it. */
+interface CarrierPackage {
+  carrier: string;
+  shippingService: string;
+  shipTime: number;
+  trackingNumber: string;
+}
+
+/**
+ * Ships units through one of the label APIs, which confirm the shipment themselves.
+ * `contents` lists the units of each package. `buy` runs only once they are known to be valid.
+ */
+export function shipUnits<T>(
+  order: Json,
+  contents: Json[][],
+  buy: () => { result: T; packages: CarrierPackage[] },
+  base: Pick<Context, 'store' | 'clock'>,
+  at = base.clock.now(),
+): T {
+  const { fulfillmentStatus: status, fulfilledBy } = order.fulfillment;
+  if (fulfilledBy !== 'MERCHANT' || !['UNSHIPPED', 'PARTIALLY_SHIPPED'].includes(status)) {
+    throw invalidInput(`Order ${order.orderId} has nothing for you to ship. Its status is ${status}.`);
+  }
+  for (const items of contents) moveUnits(order, items, 1);
+  const { result, packages } = buy();
+  order.packages ??= [];
+  packages.forEach(({ shipTime, ...rest }, index) => {
+    const used = order.packages.map((entry: Json) => Number(entry.packageReferenceId));
+    order.packages.push({
+      packageReferenceId: String(Math.max(0, ...used) + 1),
+      createdTime: base.clock.iso(at),
+      ...rest,
+      shipTime: base.clock.iso(shipTime),
+      packageItems: contents[index],
+    });
+  });
+  saveShipped(order, base, at);
+  return result;
+}
+
 export const orderHandlers: Handlers = {
   'orders_2026-01-01.searchOrders': ({ query }, { store, clock }) => {
     const now = clock.now();
@@ -157,23 +219,11 @@ export const orderHandlers: Handlers = {
     const shipTime = clock.iso(requireDate('shipDate', detail.shipDate));
     if (detail.orderItems.length === 0) throw invalidInput('packageDetail.orderItems must not be empty.');
 
-    const moveUnits = (items: Json[], direction: 1 | -1) => {
-      for (const { orderItemId, quantity } of items) {
-        const item = order.orderItems.find((candidate: Json) => candidate.orderItemId === orderItemId);
-        if (!item) throw invalidInput(`Order item ${orderItemId} is not part of order ${order.orderId}.`);
-        if (quantity < 1) throw invalidInput('Quantities must be at least 1.');
-        item.fulfillment.quantityFulfilled += direction * quantity;
-        item.fulfillment.quantityUnfulfilled -= direction * quantity;
-        if (item.fulfillment.quantityUnfulfilled < 0) {
-          throw invalidInput(`Order item ${orderItemId} has fewer than ${quantity} units left to ship.`);
-        }
-      }
-    };
     // Sending the same packageReferenceId again replaces that package.
     const packages: Json[] = order.packages ?? [];
     const previous = packages.find((entry) => entry.packageReferenceId === detail.packageReferenceId);
-    if (previous) moveUnits(previous.packageItems, -1);
-    moveUnits(detail.orderItems, 1);
+    if (previous) moveUnits(order, previous.packageItems, -1);
+    moveUnits(order, detail.orderItems, 1);
     order.packages = [
       ...packages.filter((entry) => entry !== previous),
       {
@@ -186,11 +236,7 @@ export const orderHandlers: Handlers = {
         packageItems: detail.orderItems,
       },
     ];
-    refreshStatus(order);
-    order.lastUpdatedTime = clock.iso();
-    store.put(KIND, order.orderId, order);
-    postShipment(order, { store, clock });
-    notifyOrderChange(order, { store, clock });
+    saveShipped(order, { store, clock });
     return { status: 204 };
   },
 };

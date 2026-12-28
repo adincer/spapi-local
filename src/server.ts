@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { handleAdmin } from './admin.ts';
 import { Auth } from './auth.ts';
+import { catchUp } from './catch-up.ts';
 import { Clock } from './clock.ts';
 import { DOCUMENTS_PATH, type StoredDocument } from './documents.ts';
 import { ApiError, denied, internalFailure, invalidInput, notFound, throttled, unavailable, type ApiErrorItem } from './errors.ts';
@@ -11,8 +12,9 @@ import { Examples } from './examples.ts';
 import { Faults, type Fault } from './faults.ts';
 import { handlers } from './handlers/index.ts';
 import { placeOrder, setOrderStatus, type NewOrder } from './handlers/orders.ts';
-import { catchUp, type JobTemplate } from './handlers/jobs.ts';
+import type { JobTemplate } from './handlers/jobs.ts';
 import { addRestriction, clearRestrictions, type NewRestriction } from './handlers/catalog.ts';
+import { setQueryResult, type QueryResult } from './handlers/data-kiosk.ts';
 import { putListing } from './handlers/listings.ts';
 import type { SentMessage } from './handlers/messaging.ts';
 import { addTransaction, setFinanceSettings, type FinanceSettings, type NewTransaction } from './ledger.ts';
@@ -23,6 +25,7 @@ import { marketplace } from './marketplaces.ts';
 import { RateLimiter } from './ratelimit.ts';
 import { Router } from './router.ts';
 import { seedOrders } from './seed.ts';
+import { setDeliveryOutcome, type DeliveryOutcome } from './shipments.ts';
 import { loadSpec, type Operation, type Spec } from './spec.ts';
 import { Store } from './store.ts';
 import { unknownQueryParams, Validator } from './validate.ts';
@@ -161,6 +164,16 @@ export class SpapiLocal {
 
   setFeed(template: JobTemplate): void {
     this.store.put('feed-template', template.type, template);
+  }
+
+  /** Sets what Data Kiosk queries return. */
+  setQueryResult(result: QueryResult): void {
+    setQueryResult(result, { store: this.store });
+  }
+
+  /** Chooses how the journey of a parcel ends, such as `Lost`. */
+  setDeliveryOutcome(trackingId: string, outcome: DeliveryOutcome): void {
+    setDeliveryOutcome(trackingId, outcome, { store: this.store });
   }
 
   /** Sets fee rates and payout timing. Fees apply to shipments from now on. */

@@ -121,7 +121,7 @@ export const ORDER_STATUS: Record<string, string> = {
   UNFULFILLABLE: 'Unfulfillable',
 };
 
-export function notifyOrderChange(order: Json, base: Base): void {
+export function notifyOrderChange(order: Json, base: Base, at = base.clock.now()): void {
   const { fulfillment, orderItems } = order;
   const total = (field: string) => orderItems.reduce((sum: number, item: Json) => sum + item.fulfillment[field], 0);
   const status = ORDER_STATUS[fulfillment.fulfillmentStatus]!;
@@ -132,7 +132,7 @@ export function notifyOrderChange(order: Json, base: Base): void {
       SellerId: SELLER_ID,
       AmazonOrderId: order.orderId,
       OrderChangeType: 'OrderStatusChange',
-      OrderChangeTrigger: { TimeOfOrderChange: base.clock.iso(), ChangeReason: `Order is ${status}` },
+      OrderChangeTrigger: { TimeOfOrderChange: base.clock.iso(at), ChangeReason: `Order is ${status}` },
       Summary: {
         MarketplaceId: marketplaceId,
         OrderStatus: status,
@@ -157,5 +157,5 @@ export function notifyOrderChange(order: Json, base: Base): void {
       },
     },
   };
-  notify('ORDER_CHANGE', payload, base, { marketplaceId, orderChangeType: 'OrderStatusChange' });
+  notify('ORDER_CHANGE', payload, base, { at, marketplaceId, orderChangeType: 'OrderStatusChange' });
 }
