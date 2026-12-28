@@ -25,26 +25,27 @@ export function applyListingsFeed(
   const messageIds = new Set<unknown>();
   let invalid = 0;
   for (const message of feed.messages) {
-    let problem = check(message, messageIds);
+    const problem = check(message, messageIds);
+    let problems: Json[] = problem ? [{ message: problem }] : [];
     if (!problem) {
       try {
-        problem = apply(message, sellerId, marketplaceIds, base, at);
+        problems = apply(message, sellerId, marketplaceIds, base, at);
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
-        problem = error.message;
+        problems = [{ message: error.message }];
       }
     }
-    if (problem) {
-      invalid++;
+    if (problems.length > 0) invalid++;
+    else accepted.add(message.sku);
+    for (const { code = 'SPAPI_LOCAL_INVALID_MESSAGE', message: text, attributeNames } of problems) {
       issues.push({
         ...(Number.isInteger(message?.messageId) && { messageId: message.messageId }),
         ...(typeof message?.sku === 'string' && message.sku && { sku: message.sku }),
-        code: 'SPAPI_LOCAL_INVALID_MESSAGE',
+        code,
         severity: 'ERROR',
-        message: problem,
+        message: text,
+        ...(attributeNames && { attributeName: attributeNames[0] }),
       });
-    } else {
-      accepted.add(message.sku);
     }
   }
 
@@ -83,22 +84,27 @@ function check(message: Json, seen: Set<unknown>): string | undefined {
   return undefined;
 }
 
-function apply(message: Json, sellerId: string, marketplaceIds: string[], base: Pick<Context, 'store' | 'clock'>, at: number): string | undefined {
+/** Carries out one message and returns its problems. */
+function apply(message: Json, sellerId: string, marketplaceIds: string[], base: Pick<Context, 'store' | 'clock'>, at: number): Json[] {
   const { sku, productType } = message;
   const id = { sellerId, sku };
   const options = { at };
-  const unknown = `SKU ${sku} doesn't exist. Create it with an UPDATE message first.`;
+  const unknown = [{ message: `SKU ${sku} doesn't exist. Create it with an UPDATE message first.` }];
   switch (message.operationType) {
     case 'UPDATE':
-      putListing(id, { productType, marketplaceIds, attributes: message.attributes }, base, options);
-      return undefined;
+      return putListing(
+        id,
+        { productType, marketplaceIds, attributes: message.attributes, offerOnly: message.requirements === 'LISTING_OFFER_ONLY' },
+        base,
+        options,
+      ).issues;
     case 'PARTIAL_UPDATE': {
       const patches = Object.entries(message.attributes).map(([name, value]) => ({ op: 'replace', path: `/attributes/${name}`, value }));
-      return patchListing(id, patches, base, options) ? undefined : unknown;
+      return patchListing(id, patches, base, options)?.issues ?? unknown;
     }
     case 'PATCH':
-      return patchListing(id, message.patches, base, options) ? undefined : unknown;
+      return patchListing(id, message.patches, base, options)?.issues ?? unknown;
     default:
-      return deleteListing(id, marketplaceIds, base, options) ? undefined : unknown;
+      return deleteListing(id, marketplaceIds, base, options) ? [] : unknown;
   }
 }

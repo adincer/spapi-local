@@ -1,8 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { invalidInput, notFound } from '../errors.ts';
 import type { Context, Handlers } from '../context.ts';
+import { MARKETPLACES } from '../marketplaces.ts';
 import { notify } from '../notifications.ts';
 import { decodeToken, encodeToken, scopeOf } from '../paging.ts';
+import { ASIN, asinFor, knownAsin, linkSku } from '../products.ts';
+import { attributeIssues } from '../product-types.ts';
 import type { Json } from '../spec.ts';
 
 type Base = Pick<Context, 'store' | 'clock'>;
@@ -21,15 +24,23 @@ export interface Listing {
 const KIND = 'listing';
 const keyOf = (sellerId: string, sku: string) => JSON.stringify([sellerId, sku]);
 
+/** The entry of an attribute that applies in a marketplace. */
+export const attributeIn = (listing: Listing, name: string, marketplaceId: string): Json | undefined =>
+  listing.attributes[name]?.find((entry) => !entry.marketplace_id || entry.marketplace_id === marketplaceId);
+
+/** The listing's own price in a marketplace, if it has an offer there. */
+export function offerPrice(listing: Listing, marketplaceId: string): { amount: string; currencyCode: string } | undefined {
+  const offer = attributeIn(listing, 'purchasable_offer', marketplaceId);
+  const amount = offer?.our_price?.[0]?.schedule?.[0]?.value_with_tax;
+  if (amount === undefined) return undefined;
+  return { amount: String(amount), currencyCode: offer!.currency ?? MARKETPLACES.get(marketplaceId)?.currency ?? 'USD' };
+}
+
+export const listingsOf = ({ store }: Pick<Base, 'store'>): Listing[] => store.list<Listing>(KIND);
+
 function view(listing: Listing, marketplaceIds: string[], includedData: string[], { clock }: Base): Json {
   const shared = marketplaceIds.filter((id) => listing.marketplaceIds.includes(id));
-  const inMarket = (name: string, id: string): Json | undefined =>
-    listing.attributes[name]?.find((entry) => !entry.marketplace_id || entry.marketplace_id === id);
-  const offerPrice = (id: string) => {
-    const offer = inMarket('purchasable_offer', id);
-    const amount = offer?.our_price?.[0]?.schedule?.[0]?.value_with_tax;
-    return amount === undefined ? undefined : { amount: String(amount), currencyCode: offer.currency ?? 'USD' };
-  };
+  const inMarket = (name: string, id: string) => attributeIn(listing, name, id);
   const parts: Record<string, () => unknown> = {
     summaries: () =>
       shared.map((id) => ({
@@ -37,7 +48,7 @@ function view(listing: Listing, marketplaceIds: string[], includedData: string[]
         asin: listing.asin,
         productType: listing.productType,
         ...(inMarket('condition_type', id)?.value && { conditionType: inMarket('condition_type', id)!.value }),
-        status: offerPrice(id) ? ['BUYABLE', 'DISCOVERABLE'] : ['DISCOVERABLE'],
+        status: offerPrice(listing, id) ? ['BUYABLE', 'DISCOVERABLE'] : ['DISCOVERABLE'],
         itemName: String(inMarket('item_name', id)?.value ?? listing.sku),
         createdDate: clock.iso(listing.created),
         lastUpdatedDate: clock.iso(listing.updated),
@@ -46,7 +57,7 @@ function view(listing: Listing, marketplaceIds: string[], includedData: string[]
     issues: () => [],
     offers: () =>
       shared.flatMap((id) => {
-        const price = offerPrice(id);
+        const price = offerPrice(listing, id);
         return price ? [{ marketplaceId: id, offerType: 'B2C', price }] : [];
       }),
     fulfillmentAvailability: () =>
@@ -113,37 +124,52 @@ function checkAttributes(attributes: Record<string, unknown>): void {
   }
 }
 
+/** A listing after a change, or the problems that stopped the change. */
+export interface WriteResult {
+  listing: Listing;
+  issues: Json[];
+}
+
 /** Creates a listing, or replaces its attributes. */
 export function putListing(
   id: ListingId,
-  input: { productType: string; marketplaceIds: string[]; attributes: Record<string, Json[]> },
+  input: { productType: string; marketplaceIds: string[]; attributes: Record<string, Json[]>; offerOnly?: boolean },
   base: Base,
   options: WriteOptions = {},
-): Listing {
+): WriteResult {
   checkAttributes(input.attributes);
   const at = options.at ?? base.clock.now();
   const before = load(id, base);
+  // An offer on an existing product leaves the product facts out, so only what was sent is checked.
+  const issues = attributeIssues(input.productType, input.attributes, base, input.offerOnly ? Object.keys(input.attributes) : undefined);
+  const keep = !options.preview && issues.length === 0;
+  const suggested = input.attributes.merchant_suggested_asin?.[0]?.value;
+  const asin = before?.asin ?? knownAsin(id.sku, base) ?? (ASIN.test(suggested) ? suggested : undefined);
+  if (keep && asin) linkSku(id.sku, asin, base);
   const after: Listing = {
     sellerId: id.sellerId,
     sku: id.sku,
-    asin: before?.asin ?? `B0${base.store.digits(8)}`,
+    asin: asin ?? (keep ? asinFor(id.sku, base) : `B0${base.store.digits(8)}`),
     productType: input.productType,
     marketplaceIds: [...new Set([...(before?.marketplaceIds ?? []), ...input.marketplaceIds])],
     attributes: input.attributes,
     created: before?.created ?? at,
     updated: at,
   };
-  return save(before, after, base, options);
+  return { listing: keep ? save(before, after, base, options) : after, issues };
 }
 
 /** Changes some attributes. Returns undefined when the SKU doesn't exist. */
-export function patchListing(id: ListingId, patches: Json[], base: Base, options: WriteOptions = {}): Listing | undefined {
+export function patchListing(id: ListingId, patches: Json[], base: Base, options: WriteOptions = {}): WriteResult | undefined {
   const before = load(id, base);
   if (!before) return undefined;
   const attributes = { ...before.attributes };
   for (const patch of patches) applyPatch(attributes, patch);
   checkAttributes(attributes);
-  return save(before, { ...before, attributes, updated: options.at ?? base.clock.now() }, base, options);
+  const changed = patches.map((patch) => String(patch.path).split('/')[2]!);
+  const issues = attributeIssues(before.productType, attributes, base, changed);
+  const after = { ...before, attributes, updated: options.at ?? base.clock.now() };
+  return { listing: issues.length === 0 ? save(before, after, base, options) : after, issues };
 }
 
 /** Removes a listing from some marketplaces. Returns undefined when the SKU doesn't exist. */
@@ -210,21 +236,23 @@ function applyPatch(attributes: Record<string, Json[]>, patch: Json): void {
   }
 }
 
+const statusOf = (issues: Json[], preview: boolean) => (issues.length > 0 ? 'INVALID' : preview ? 'VALID' : 'ACCEPTED');
 const idOf = (path: Record<string, string>) => path as unknown as ListingId;
 
 export const listingHandlers: Handlers = {
   'listingsItems_2021-08-01.putListingsItem': ({ path, query, body }, context) => {
     const preview = query.mode === 'VALIDATION_PREVIEW';
-    const input = { productType: body.productType, marketplaceIds: query.marketplaceIds, attributes: body.attributes };
-    const listing = putListing(idOf(path), input, context, { preview });
-    return submission(listing.sku, preview ? 'VALID' : 'ACCEPTED', query, context, listing);
+    const { productType, attributes, requirements } = body;
+    const input = { productType, attributes, marketplaceIds: query.marketplaceIds, offerOnly: requirements === 'LISTING_OFFER_ONLY' };
+    const { listing, issues } = putListing(idOf(path), input, context, { preview });
+    return submission(listing.sku, statusOf(issues, preview), query, context, listing, issues);
   },
 
   'listingsItems_2021-08-01.patchListingsItem': ({ path, query, body }, context) => {
     const preview = query.mode === 'VALIDATION_PREVIEW';
-    const listing = patchListing(idOf(path), body.patches, context, { preview });
-    if (!listing) return submission(path.sku!, 'INVALID', query, context, undefined, [unknownSku(path.sku!)]);
-    return submission(listing.sku, preview ? 'VALID' : 'ACCEPTED', query, context, listing);
+    const result = patchListing(idOf(path), body.patches, context, { preview });
+    if (!result) return submission(path.sku!, 'INVALID', query, context, undefined, [unknownSku(path.sku!)]);
+    return submission(path.sku!, statusOf(result.issues, preview), query, context, result.listing, result.issues);
   },
 
   'listingsItems_2021-08-01.deleteListingsItem': ({ path, query }, context) => {

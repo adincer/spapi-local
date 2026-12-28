@@ -1,5 +1,6 @@
 import { invalidInput, notFound } from '../errors.ts';
 import type { Handlers } from '../context.ts';
+import { asinFor } from '../products.ts';
 import { decodeToken, encodeToken, scopeOf } from '../paging.ts';
 
 interface Item {
@@ -24,7 +25,7 @@ export const inventoryHandlers: Handlers = {
     if (store.get(KIND, key)) throw invalidInput(`Inventory item ${body.sellerSku} already exists.`);
     const item: Item = {
       ...body,
-      asin: `B0${store.digits(8)}`,
+      asin: asinFor(body.sellerSku, { store }),
       fnSku: `X00${store.digits(7)}`,
       quantity: 0,
       updated: clock.now(),

@@ -165,11 +165,12 @@ test('FBA stock adds up, and a repeated idempotency token is ignored', async (t)
 });
 
 test('a restricted data token works as an access token', async (t) => {
-  const { call } = await start(t);
+  const { mock, call } = await start(t);
+  const { orderId } = mock.placeOrder();
   const { body } = await call('POST', '/tokens/2021-03-01/restrictedDataToken', {
     restrictedResources: [{ method: 'GET', path: '/orders/v0/orders/{orderId}/address' }],
   });
   assert.equal(body.expiresIn, 3600);
   const headers = { 'x-amz-access-token': body.restrictedDataToken };
-  assert.equal((await call('GET', '/orders/v0/orders/902-1111111-1111111/address', undefined, headers)).status, 200);
+  assert.equal((await call('GET', `/orders/v0/orders/${orderId}/address`, undefined, headers)).status, 200);
 });

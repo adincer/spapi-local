@@ -110,7 +110,8 @@ export function sendTest(type: string, destinationId: string, payloadVersion: st
   deliver({ destinationId, subscriptionId: 'test-notification', notification }, base);
 }
 
-const ORDER_STATUS: Record<string, string> = {
+/** Order statuses as Orders v0 and notifications write them. */
+export const ORDER_STATUS: Record<string, string> = {
   PENDING_AVAILABILITY: 'PendingAvailability',
   PENDING: 'Pending',
   UNSHIPPED: 'Unshipped',
