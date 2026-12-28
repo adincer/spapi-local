@@ -1,0 +1,10 @@
+spapi-local
+Copyright 2026 adincer
+
+This product includes the Selling Partner API models from
+https://github.com/amzn/selling-partner-api-models (in the models/ folder),
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Licensed under the Apache License, Version 2.0. The files are unmodified.
+
+spapi-local is an independent project. It is not affiliated with, endorsed by
+or sponsored by Amazon.

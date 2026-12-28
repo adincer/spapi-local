@@ -1,0 +1,72 @@
+name: Update Amazon models
+
+on:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: update-models
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: update-models
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run models:sync
+
+      - name: Check whether any model changed
+        id: changes
+        run: |
+          git add -A models
+          if git diff --cached --quiet -- models ':!models/SOURCE.json'; then
+            echo "The models are up to date."
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Pull requests opened with the built-in token don't start other workflows,
+      # so the tests run here and their result goes into the description.
+      - name: Test against the new models
+        id: tests
+        if: steps.changes.outputs.found
+        continue-on-error: true
+        run: npm run typecheck && npm test
+
+      - name: Open or update the pull request
+        if: steps.changes.outputs.found
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            if [ "$TESTS" = success ]; then
+              echo "Tests pass with the new models ([run]($RUN_URL))."
+            else
+              echo "**Tests fail with the new models.** See the [run]($RUN_URL) for what broke."
+            fi
+            echo
+            # GitHub rejects descriptions above 65,536 characters.
+            head -c 60000 model-changes.md
+          } > body.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git commit -m "Update Amazon models"
+          git push --force origin "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file body.md
+          else
+            gh pr create --head "$BRANCH" --title "Update Amazon models" --body-file body.md
+          fi

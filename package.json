@@ -1,0 +1,28 @@
+{
+  "name": "spapi-local",
+  "version": "0.1.0",
+  "description": "A local mock of Amazon's Selling Partner API, built from Amazon's own API models. Stateful orders, real rate limits, and failures on demand.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "adincer",
+  "repository": { "type": "git", "url": "git+https://github.com/adincer/spapi-local.git" },
+  "bugs": "https://github.com/adincer/spapi-local/issues",
+  "homepage": "https://github.com/adincer/spapi-local#readme",
+  "keywords": ["amazon", "sp-api", "selling-partner-api", "mock", "mock-server", "testing", "sandbox"],
+  "engines": { "node": ">=22.18" },
+  "bin": { "spapi-local": "dist/cli.js" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "models", "NOTICE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "start": "node src/cli.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "models:sync": "node scripts/sync-models.ts",
+    "prepack": "npm run build"
+  },
+  "dependencies": { "ajv": "^8.21.0", "ajv-formats": "^3.0.1" },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^7.1.2" }
+}
