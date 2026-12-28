@@ -1,5 +1,4 @@
-import type { Clock } from './clock.ts';
-import type { NewOrder } from './handlers/orders.ts';
+import type { SpapiLocal } from './server.ts';
 
 const HOUR = 3_600_000;
 const PRODUCTS = [
@@ -10,8 +9,12 @@ const PRODUCTS = [
 ];
 const STATUSES = ['UNSHIPPED', 'SHIPPED', 'UNSHIPPED', 'PENDING', 'SHIPPED', 'CANCELLED'];
 
-/** Creates sample orders with a fixed mix of statuses, one every six hours back from now. */
-export function seedOrders(count: number, target: { clock: Clock; placeOrder(order: NewOrder): unknown }): void {
+/** Lists four products and creates sample orders for them with a fixed mix of statuses, one every six hours back from now. */
+export function seedOrders(count: number, target: Pick<SpapiLocal, 'clock' | 'placeOrder' | 'putListing'>): void {
+  if (count === 0) return;
+  for (const { sellerSku, title, unitPrice } of PRODUCTS) {
+    target.putListing(sellerSku, { marketplaceId: 'ATVPDKIKX0DER', title, price: unitPrice, quantity: 25 });
+  }
   for (let i = 0; i < count; i++) {
     target.placeOrder({
       createdTime: target.clock.iso(target.clock.now() - (count - i) * 6 * HOUR),

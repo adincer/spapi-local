@@ -12,9 +12,14 @@ import { Faults, type Fault } from './faults.ts';
 import { handlers } from './handlers/index.ts';
 import { placeOrder, setOrderStatus, type NewOrder } from './handlers/orders.ts';
 import { catchUp, type JobTemplate } from './handlers/jobs.ts';
+import { addRestriction, clearRestrictions, type NewRestriction } from './handlers/catalog.ts';
+import { putListing } from './handlers/listings.ts';
 import type { SentMessage } from './handlers/messaging.ts';
 import { addTransaction, setFinanceSettings, type FinanceSettings, type NewTransaction } from './ledger.ts';
-import { clearDeliveries, deliveriesOf, notify, type Delivery } from './notifications.ts';
+import { clearDeliveries, deliveriesOf, notify, SELLER_ID, type Delivery } from './notifications.ts';
+import { setProduct, type NewProduct, type Product } from './products.ts';
+import { setProductType, type NewProductType } from './product-types.ts';
+import { marketplace } from './marketplaces.ts';
 import { RateLimiter } from './ratelimit.ts';
 import { Router } from './router.ts';
 import { seedOrders } from './seed.ts';
@@ -166,6 +171,40 @@ export class SpapiLocal {
   /** Adds a refund, charge or adjustment to the seller's account. */
   addTransaction(transaction: NewTransaction) {
     return addTransaction(transaction, { store: this.store, clock: this.clock });
+  }
+
+  /** Adds a product to the catalog, with other sellers' offers if you like, or changes one. */
+  setProduct(product: NewProduct): Product {
+    return setProduct(product, { store: this.store });
+  }
+
+  /** Makes getListingsRestrictions report a restriction. */
+  addRestriction(restriction: NewRestriction): void {
+    addRestriction(restriction, { store: this.store });
+  }
+
+  clearRestrictions(): void {
+    clearRestrictions({ store: this.store });
+  }
+
+  /** Sets the rules that listings of a product type must follow. */
+  setProductType(type: NewProductType): void {
+    setProductType(type, { store: this.store });
+  }
+
+  /** Creates or replaces a listing of the mock's own seller. */
+  putListing(sku: string, input: { marketplaceId: string; title: string; price: number; quantity: number; productType?: string }): void {
+    const { marketplaceId, title, price, quantity, productType = 'PRODUCT' } = input;
+    const { currency } = marketplace(marketplaceId);
+    const attributes = {
+      item_name: [{ value: title, marketplace_id: marketplaceId }],
+      condition_type: [{ value: 'new_new', marketplace_id: marketplaceId }],
+      purchasable_offer: [{ currency, our_price: [{ schedule: [{ value_with_tax: price }] }], marketplace_id: marketplaceId }],
+      fulfillment_availability: [{ fulfillment_channel_code: 'DEFAULT', quantity }],
+    };
+    const id = { sellerId: SELLER_ID, sku };
+    const { issues } = putListing(id, { productType, marketplaceIds: [marketplaceId], attributes }, { store: this.store, clock: this.clock });
+    if (issues.length > 0) throw invalidInput(issues.map((issue) => issue.message).join(' '));
   }
 
   /** Notifications sent to your destinations, oldest first. */

@@ -40,6 +40,17 @@ export async function handleAdmin(
       }
       case 'POST /_local/finance':
         return send(200, mock.setFinance(object(body)));
+      case 'POST /_local/products':
+        return send(200, { product: mock.setProduct(object(body)) });
+      case 'POST /_local/product-types':
+        mock.setProductType(object(body));
+        return send(204);
+      case 'POST /_local/restrictions':
+        mock.addRestriction(object(body));
+        return send(204);
+      case 'DELETE /_local/restrictions':
+        mock.clearRestrictions();
+        return send(204);
       case 'GET /_local/messages':
         return send(200, { messages: mock.messages });
       case 'GET /_local/notifications':

@@ -54,6 +54,11 @@ export class Store {
     return this.collection(kind).delete(id);
   }
 
+  clearKind(kind: string): void {
+    this.data.delete(kind);
+    this.db?.prepare('DELETE FROM entities WHERE kind = ?').run(kind);
+  }
+
   clear(): void {
     this.data.clear();
     this.db?.exec('DELETE FROM entities');

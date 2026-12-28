@@ -1,12 +1,15 @@
 import { invalidInput } from '../errors.ts';
 import type { Handlers } from '../context.ts';
+import { catalogHandlers } from './catalog.ts';
 import { financeHandlers } from './finances.ts';
 import { inventoryHandlers } from './inventory.ts';
 import { jobHandlers } from './jobs.ts';
 import { listingHandlers } from './listings.ts';
 import { messagingHandlers } from './messaging.ts';
 import { notificationHandlers } from './notifications.ts';
+import { orderV0Handlers } from './orders-v0.ts';
 import { orderHandlers } from './orders.ts';
+import { pricingHandlers } from './pricing.ts';
 import { salesHandlers } from './sales.ts';
 
 const tokenHandlers: Handlers = {
@@ -29,5 +32,8 @@ export const handlers: Handlers = {
   ...salesHandlers,
   ...messagingHandlers,
   ...notificationHandlers,
+  ...catalogHandlers,
+  ...pricingHandlers,
+  ...orderV0Handlers,
   ...tokenHandlers,
 };

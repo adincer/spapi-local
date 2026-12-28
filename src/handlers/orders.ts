@@ -1,8 +1,10 @@
 import { invalidInput, notFound } from '../errors.ts';
 import type { Context, Handlers } from '../context.ts';
+import { attributeIn, listingsOf, offerPrice } from './listings.ts';
 import { postShipment } from '../ledger.ts';
 import { formatMinor, marketplace, toMinor } from '../marketplaces.ts';
 import { notifyOrderChange } from '../notifications.ts';
+import { asinFor, knownAsin, linkSku, productOf } from '../products.ts';
 import { decodeToken, encodeToken, scopeOf } from '../paging.ts';
 import type { Json } from '../spec.ts';
 import type { Store } from '../store.ts';
@@ -235,21 +237,28 @@ export function placeOrder(input: NewOrder, { store, clock }: Pick<Context, 'sto
 
   const created = input.createdTime ? requireDate('createdTime', input.createdTime) : clock.now();
   const money = (minor: number) => ({ amount: formatMinor(minor, market.currency), currencyCode: market.currency });
+  const listings = listingsOf({ store });
   let total = 0;
   const orderItems = items.map((item, index) => {
     const quantity = item.quantity ?? 1;
-    const price = toMinor(item.unitPrice ?? 19.99, market.currency);
+    const sellerSku = item.sellerSku ?? `TEST-SKU-${index + 1}`;
+    const listing = listings.find((entry) => entry.sku === sellerSku && entry.marketplaceIds.includes(marketplaceId));
+    const listed = listing && offerPrice(listing, marketplaceId);
+    const price = toMinor(item.unitPrice ?? listed?.amount ?? 19.99, market.currency);
     if (!Number.isInteger(quantity) || quantity < 1) throw invalidInput('Item quantity must be a whole number of at least 1.');
     if (!Number.isFinite(price) || price < 0) throw invalidInput('Item unitPrice must be a number.');
     const subtotal = price * quantity;
     total += subtotal;
+    if (item.asin && !knownAsin(sellerSku, { store })) linkSku(sellerSku, item.asin, { store });
+    const asin = item.asin ?? asinFor(sellerSku, { store });
+    const name = listing && attributeIn(listing, 'item_name', marketplaceId)?.value;
     return {
       orderItemId: store.digits(14),
       quantityOrdered: quantity,
       product: {
-        asin: item.asin ?? `B0${store.digits(8)}`,
-        title: item.title ?? `Test product ${index + 1}`,
-        sellerSku: item.sellerSku ?? `TEST-SKU-${index + 1}`,
+        asin,
+        title: item.title ?? name ?? productOf(asin, { store })?.title ?? `Test product ${index + 1}`,
+        sellerSku,
         condition: { conditionType: 'NEW', conditionSubtype: 'NEW' },
         price: { unitPrice: money(price) },
       },

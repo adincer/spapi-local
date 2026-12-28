@@ -17,7 +17,7 @@ npm install
 npm start
 ```
 
-The server listens on `http://127.0.0.1:4000` with ten sample orders. Any access token works:
+The server listens on `http://127.0.0.1:4000` with four listed products and ten sample orders. Any access token works:
 
 ```sh
 curl -H 'x-amz-access-token: test' \
@@ -80,7 +80,12 @@ orders = client.search_orders(createdAfter="2020-01-01T00:00:00Z").payload["orde
 | API | Operations |
 | --- | --- |
 | Orders v2026-01-01 | search with filters and paging, get, cancel |
-| Orders v0 | `confirmShipment`, including split shipments |
+| Orders v0 | `confirmShipment`, including split shipments. The deprecated reads show the same orders |
+| Catalog Items 2022-04-01 | get, and search by keyword, ASIN, SKU or barcode |
+| Product Pricing v0 and 2022-05-01 | your prices, all offers, Buy Box, featured offer expected price |
+| Product Fees v0 | estimates that match what shipments are charged |
+| Listings Restrictions 2021-08-01 | the restrictions you set |
+| Product Type Definitions 2020-09-01 | the rules you set, which listings must then follow |
 | Reports 2021-06-30 | create, get, list, cancel, download, schedules |
 | Feeds 2021-06-30 | upload, create, get, list, cancel, download the result. `JSON_LISTINGS_FEED` changes your listings |
 | Listings Items 2021-08-01 | put, patch, delete, get, search, validation preview |
@@ -102,6 +107,12 @@ orders = client.search_orders(createdAfter="2020-01-01T00:00:00Z").payload["orde
 ```sh
 curl localhost:4000/_local/finance -d '{"referralRate":0.08,"fbaFeePerUnit":4.1,"deferralDays":7,"settlementDays":14}'
 curl localhost:4000/_local/transactions -d '{"type":"ServiceFee","amount":-25}'
+```
+
+**Products** come from your listings and orders. One SKU keeps one ASIN everywhere. Add what a listing can't say, such as other sellers' offers. The cheapest new offer wins the Buy Box:
+
+```sh
+curl localhost:4000/_local/products -d '{"sellerSku":"MUG-BLUE-350","brand":"Acme","salesRank":120,"offers":[{"sellerId":"RIVAL","price":13.9,"fulfilledBy":"AMAZON"}]}'
 ```
 
 **Notifications** go to a local list instead of SQS or EventBridge. Subscribe as you would with Amazon, then read what was sent from `GET /_local/notifications`, or from `mock.notifications` in JavaScript. The mock sends `ORDER_CHANGE`, `TRANSACTION_UPDATE`, `LISTINGS_ITEM_STATUS_CHANGE`, `LISTINGS_ITEM_MFN_QUANTITY_CHANGE`, `REPORT_PROCESSING_FINISHED` and `FEED_PROCESSING_FINISHED` by itself. You can send any other type by hand:
@@ -135,6 +146,9 @@ curl localhost:4000/_local/clock -d '{"advance":"61m"}'
 | --- | --- |
 | `POST /_local/orders` | Place an order. All fields are optional: `orderId`, `marketplaceId`, `fulfilledBy`, `status`, `createdTime`, `programs`, `items` |
 | `PUT /_local/orders/{orderId}/status` | Move an order to another status |
+| `POST /_local/products` | Add or change a product: `asin` or `sellerSku`, `title`, `brand`, `productType`, `identifiers`, `salesRank`, `offers`, and `data` for catalog data in Amazon's format, such as `images` |
+| `POST /_local/product-types` | Set the `schema` for a `productType`. A schema downloaded from Amazon works |
+| `POST`, `DELETE /_local/restrictions` | Add a restriction for an `asin`, or clear them all |
 | `POST /_local/finance` | Set fee rates and payout timing |
 | `POST /_local/transactions` | Add a refund, charge or adjustment: `amount`, and optionally `type`, `orderId`, `marketplaceId`, `description`, `postedDate` |
 | `GET`, `DELETE /_local/notifications` | Read or clear the last 1,000 notifications sent to your destinations |
@@ -174,13 +188,15 @@ The models describe requests and responses, not behaviour. These parts are our i
 - Error codes and wording for 403, 429 and 5xx follow what developers have reported publicly. The messages for broken business rules are our own.
 - Changes show up immediately. A cancelled order is `CANCELLED` at once, and new orders appear in searches without Amazon's two-minute delay.
 - Money is simplified. There is one account type, no tax, no account-level reserve and no 48-hour delay before events appear. Payout dates count from a fixed calendar, not from when an account opened.
-- Listings are never checked against product type rules, so they never have issues.
+- Listings are checked only against product types that you gave a schema. Other types accept anything.
+- The catalog holds only products that you added, listed or sold. The 2020-12-01 catalog version still returns Amazon's examples.
+- Amazon doesn't publish how it picks the Buy Box. Here it is the lowest price with shipping. Other sellers exist only if you add them.
 - Only `JSON_LISTINGS_FEED` is applied. Other feed types are accepted and change nothing.
 - Amazon doesn't publish which buyer messages an order allows, so those rules are our guess. Delivery is assumed on the last promised day.
 - Notification filters by marketplace and order change type work. Filter expressions and aggregation are stored but ignored.
 - Reports contain a placeholder until you set a template.
 - Roles and restricted data tokens aren't enforced.
-- The deprecated Orders v0 read calls return Amazon's examples, not your orders. Amazon [removes them on 27 March 2027](https://developer-docs.amazon/sp-api/docs/sp-api-deprecations).
+- The deprecated Orders v0 reads work until Amazon [removes them on 27 March 2027](https://developer-docs.amazon/sp-api/docs/sp-api-deprecations). Every answer carries a warning header.
 
 The server has no real authentication, so keep it on your machine. It listens on `127.0.0.1` unless you change `--host`.
 
