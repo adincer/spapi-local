@@ -3,6 +3,7 @@ import { ApiError, invalidInput } from './errors.ts';
 import { parseFault } from './faults.ts';
 import { OUTCOMES, type JobTemplate } from './handlers/jobs.ts';
 import { handlers } from './handlers/index.ts';
+import { formatMinor } from './marketplaces.ts';
 import type { SpapiLocal } from './server.ts';
 
 type Send = (status: number, body?: unknown) => void;
@@ -33,6 +34,12 @@ export async function handleAdmin(
         return send(200, { requests: mock.requests });
       case 'POST /_local/orders':
         return send(201, { order: mock.placeOrder(object(body ?? {})) });
+      case 'POST /_local/transactions': {
+        const { id, marketplaceId, type, total, currency } = mock.addTransaction(object(body));
+        return send(201, { transactionId: id, marketplaceId, type, amount: formatMinor(total, currency), currency });
+      }
+      case 'POST /_local/finance':
+        return send(200, mock.setFinance(object(body)));
       case 'POST /_local/report-templates':
         mock.setReport(parseTemplate(body, 'reportType'));
         return send(204);

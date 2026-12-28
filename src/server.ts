@@ -12,6 +12,7 @@ import { Faults, type Fault } from './faults.ts';
 import { handlers } from './handlers/index.ts';
 import { placeOrder, setOrderStatus, type NewOrder } from './handlers/orders.ts';
 import type { JobTemplate } from './handlers/jobs.ts';
+import { addTransaction, setFinanceSettings, type FinanceSettings, type NewTransaction } from './ledger.ts';
 import { RateLimiter } from './ratelimit.ts';
 import { Router } from './router.ts';
 import { seedOrders } from './seed.ts';
@@ -153,6 +154,16 @@ export class SpapiLocal {
 
   setFeed(template: JobTemplate): void {
     this.store.put('feed-template', template.type, template);
+  }
+
+  /** Sets fee rates and payout timing. Fees apply to shipments from now on. */
+  setFinance(settings: Partial<FinanceSettings>): FinanceSettings {
+    return setFinanceSettings(settings, { store: this.store });
+  }
+
+  /** Adds a refund, charge or adjustment to the seller's account. */
+  addTransaction(transaction: NewTransaction) {
+    return addTransaction(transaction, { store: this.store, clock: this.clock });
   }
 
   addFault(fault: Omit<Fault, 'operation'> & { operation?: string }): void {
