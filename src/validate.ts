@@ -52,16 +52,18 @@ export class Validator {
     input: { path: Record<string, string>; query: URLSearchParams; headers: Record<string, unknown>; body: unknown },
   ): ParsedRequest {
     const problems: ApiErrorItem[] = [];
-    const parsed: ParsedRequest = { path: input.path, query: {}, body: input.body };
+    // Common clients send null for optional fields they leave out.
+    const body = withoutNulls(input.body);
+    const parsed: ParsedRequest = { path: input.path, query: {}, body };
     const report = (message: string, details = '') => problems.push({ code: 'InvalidInput', message, details });
 
     for (const param of operation.params) {
       if (param.in === 'body') {
-        if (input.body === undefined) {
+        if (body === undefined) {
           if (param.required) report('Request body is required.');
           continue;
         }
-        for (const problem of this.check(operation, `${operation.key}:body`, param.schema, input.body)) {
+        for (const problem of this.check(operation, `${operation.key}:body`, param.schema, body)) {
           report(`Invalid request body: ${problem}`);
         }
         continue;
@@ -116,6 +118,12 @@ export function requireDate(name: string, value: string): number {
   const time = Date.parse(value);
   if (Number.isNaN(time)) throw invalidInput(`Invalid value for parameter '${name}'.`);
   return time;
+}
+
+function withoutNulls(value: any): any {
+  if (Array.isArray(value)) return value.map(withoutNulls);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([, child]) => child !== null).map(([key, child]) => [key, withoutNulls(child)]));
 }
 
 function splitList(values: string[]): string[] {
